@@ -91,3 +91,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `Mark/Unmark current file` in an editor tab's context menu acts on that tab's file, not on the active editor's.
+
+## [2.3.0] - 2026-12-23
+
+### Changed
+
+- Requires VS Code 1.101 or later, in place of 1.76.
+- The command IDs no longer use plurals. Keybindings to the old IDs need the new ones:
+
+  | Old ID                                            | New ID                                             |
+  | ------------------------------------------------- | -------------------------------------------------- |
+  | `markFilesPlus.markAllFilesInFolder`              | `markFilesPlus.markEveryFileInFolder`              |
+  | `markFilesPlus.markAllFilesInFolderRecursively`   | `markFilesPlus.markEveryFileInFolderRecursively`   |
+  | `markFilesPlus.markSelectedItems`                 | `markFilesPlus.markSelection`                      |
+  | `markFilesPlus.markSelectedItemsRecursively`      | `markFilesPlus.markSelectionRecursively`           |
+  | `markFilesPlus.unmarkAllFilesInFolder`            | `markFilesPlus.unmarkEveryFileInFolder`            |
+  | `markFilesPlus.unmarkAllFilesInFolderRecursively` | `markFilesPlus.unmarkEveryFileInFolderRecursively` |
+  | `markFilesPlus.unmarkAllFilesInWorkspace`         | `markFilesPlus.unmarkEveryFileInWorkspace`         |
+  | `markFilesPlus.unmarkSelectedItems`               | `markFilesPlus.unmarkSelection`                    |
+  | `markFilesPlus.unmarkSelectedItemsRecursively`    | `markFilesPlus.unmarkSelectionRecursively`         |
+  | `markFilesPlus.writeMarkedFilesToDisk`            | `markFilesPlus.exportToScopeFile`                  |
+
+- The package no longer holds the extension's tests and lint configuration.
+
+### Fixed
+
+- `Reload marked files from scope file` changes nothing when its question is dismissed, in place of going ahead.
+- `Export marked files to a file` asks once before overwriting, and writes nothing unless the answer is `Yes`.
+- In a workspace of several folders, each folder's `scope.txt` marks only that folder's files, in place of failing on the other folders' files.
+- At startup, a mark left on a file deleted since no longer keeps the explorer's context menu from telling marked files apart.

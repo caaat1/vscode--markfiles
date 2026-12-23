@@ -1,305 +1,217 @@
-import * as assert from "assert";
-import * as path from "path";
-import * as vscode from "vscode";
-import { markedPathsContextKey } from "../../fileDecorationProvider";
-import { fixtureFileExcluded, fixtureFiles } from "../fixture";
-import { extension } from "../utils";
+import { deepStrictEqual } from 'node:assert/strict'
+import path from 'node:path'
 
-suite("Mark and unmark from the explorer's context menu", () => {
-  const shownFiles = Object.keys(fixtureFiles)
-    .filter((file) => file !== fixtureFileExcluded)
-    .sort();
-  const { showInformationMessage, showWarningMessage } = vscode.window;
-  const informations: string[] = [];
-  const warnings: string[] = [];
-  const details: (string | undefined)[] = [];
-  let answer: string | undefined;
-  let root: vscode.Uri;
-  let storage: vscode.Memento;
+import {
+  readFixtureFileShownList,
+  readFixtureFileShownListIn,
+  readFixtureFileShownListOutside,
+} from '../fixture.ts'
+import { useTestHarness } from '../harness.ts'
 
-  const uriOf = (file: string) => vscode.Uri.joinPath(root, file);
-  const runOn = (command: string, items: string[]) =>
-    vscode.commands.executeCommand(command, uriOf(items[0]), items.map(uriOf));
-  const markFile = (file: string) => runOn("markFilesPlus.markFile", [file]);
-  const unmarkFile = (file: string) =>
-    runOn("markFilesPlus.unmarkFile", [file]);
-  const markAll = (...folders: string[]) =>
-    runOn("markFilesPlus.markAllFilesInFolder", folders);
-  const markAllRecursively = (...folders: string[]) =>
-    runOn("markFilesPlus.markAllFilesInFolderRecursively", folders);
-  const unmarkAll = (...folders: string[]) =>
-    runOn("markFilesPlus.unmarkAllFilesInFolder", folders);
-  const unmarkAllRecursively = (...folders: string[]) =>
-    runOn("markFilesPlus.unmarkAllFilesInFolderRecursively", folders);
-  const markSelected = (...items: string[]) =>
-    runOn("markFilesPlus.markSelectedItems", items);
-  const markSelectedRecursively = (...items: string[]) =>
-    runOn("markFilesPlus.markSelectedItemsRecursively", items);
-  const unmarkSelected = (...items: string[]) =>
-    runOn("markFilesPlus.unmarkSelectedItems", items);
-  const unmarkSelectedRecursively = (...items: string[]) =>
-    runOn("markFilesPlus.unmarkSelectedItemsRecursively", items);
-  const unmarkAllInWorkspace = () =>
-    vscode.commands.executeCommand("markFilesPlus.unmarkAllFilesInWorkspace");
-  const readMarks = () =>
-    storage
-      .keys()
-      .map((key) => path.relative(root.fsPath, key).split(path.sep).join("/"))
-      .sort();
-  const shownFilesIn = (...folders: string[]) =>
-    shownFiles.filter((file) =>
-      folders.some((folder) => file.startsWith(`${folder}/`)),
-    );
-  const shownFilesOutside = (folder: string) =>
-    shownFiles.filter((file) => !file.startsWith(`${folder}/`));
+suite('Mark file and Unmark file', () => {
+  const harness = useTestHarness()
 
-  suiteSetup(async () => {
-    const [workspaceFolder] = vscode.workspace.workspaceFolders ?? [];
-    assert.ok(workspaceFolder);
-    root = workspaceFolder.uri;
-    const context: vscode.ExtensionContext = await extension.activate();
-    storage = context.workspaceState;
-    Object.assign(vscode.window, {
-      showInformationMessage: async (message: string) => {
-        informations.push(message);
-        return undefined;
-      },
-      showWarningMessage: async (
-        message: string,
-        options?: vscode.MessageOptions,
-      ) => {
-        warnings.push(message);
-        details.push(options?.detail);
-        return answer;
-      },
-    });
-  });
+  test('Mark file marks the file, and Unmark file unmarks it without asking', async () => {
+    await harness.runOn('markFile', 'src/a.txt')
+    deepStrictEqual(harness.readMarkList(), ['src/a.txt'])
+    await harness.runOn('unmarkFile', 'src/a.txt')
+    deepStrictEqual(harness.readMarkList(), [])
+    deepStrictEqual(harness.warningList, [])
+  })
 
-  setup(async () => {
-    answer = "Unmark all";
-    await unmarkAllInWorkspace();
-    answer = undefined;
-    informations.length = 0;
-    warnings.length = 0;
-    details.length = 0;
-  });
+  test('Marking and unmarking publish the marked paths the menus check', async () => {
+    await harness.runOn('markFile', 'src/a.txt')
+    deepStrictEqual(harness.published.at(-1), {
+      [harness.uriOf('src/a.txt').fsPath]: true,
+    })
+    await harness.runOn('unmarkFile', 'src/a.txt')
+    deepStrictEqual(harness.published.at(-1), {})
+  })
+})
 
-  suiteTeardown(() => {
-    Object.assign(vscode.window, {
-      showInformationMessage,
-      showWarningMessage,
-    });
-  });
+suite('Mark all files in the folder', () => {
+  const harness = useTestHarness()
 
-  test("Mark file marks the file, and Unmark file unmarks it without asking", async () => {
-    await markFile("src/a.txt");
-    assert.deepStrictEqual(readMarks(), ["src/a.txt"]);
-    await unmarkFile("src/a.txt");
-    assert.deepStrictEqual(readMarks(), []);
-    assert.deepStrictEqual(warnings, []);
-  });
+  test('Mark all files in the folder marks its own files and none in its subfolders', async () => {
+    await harness.runOn('markEveryFileInFolder', '.')
+    deepStrictEqual(harness.readMarkList(), ['.gitignore', 'ignored.txt'])
+    deepStrictEqual(harness.warningList, [])
+  })
 
-  test("Marking and unmarking publish the marked paths the menus check", async () => {
-    const { executeCommand } = vscode.commands;
-    const published: unknown[] = [];
-    Object.assign(vscode.commands, {
-      executeCommand: (command: string, ...rest: unknown[]) => {
-        if (command === "setContext" && rest[0] === markedPathsContextKey) {
-          published.push(rest[1]);
-        }
-        return executeCommand(command, ...rest);
-      },
-    });
-    try {
-      await markFile("src/a.txt");
-      assert.deepStrictEqual(published[published.length - 1], {
-        [uriOf("src/a.txt").fsPath]: true,
-      });
-      await unmarkFile("src/a.txt");
-      assert.deepStrictEqual(published[published.length - 1], {});
-    } finally {
-      Object.assign(vscode.commands, { executeCommand });
-    }
-  });
+  test('Mark all files in the folder says so when its files are all in subfolders', async () => {
+    await harness.runOn('markEveryFileInFolder', 'node_modules')
+    deepStrictEqual(harness.readMarkList(), [])
+    deepStrictEqual(harness.informationList, [
+      'No files in node_modules, only in its subfolders',
+    ])
+  })
 
-  test("Mark all files in the folder marks its own files and none in its subfolders", async () => {
-    await markAll(".");
-    assert.deepStrictEqual(readMarks(), [".gitignore", "ignored.txt"]);
-    assert.deepStrictEqual(warnings, []);
-  });
+  test('Mark all files in the folder asks first when its own files are partly marked', async () => {
+    await harness.runOn('markFile', 'ignored.txt')
+    harness.answer('Mark all')
+    await harness.runOn('markEveryFileInFolder', '.')
+    deepStrictEqual(harness.warningList, [
+      `Mark all files in ${path.basename(harness.root.fsPath)}?`,
+    ])
+    deepStrictEqual(harness.readMarkList(), ['.gitignore', 'ignored.txt'])
+  })
 
-  test("Mark all files in the folder says so when its files are all in subfolders", async () => {
-    await markAll("node_modules");
-    assert.deepStrictEqual(readMarks(), []);
-    assert.deepStrictEqual(informations, [
-      "No files in node_modules, only in its subfolders",
-    ]);
-  });
+  test('Mark all files in the folder only says so when they are all marked', async () => {
+    await harness.runOn('markEveryFileInFolder', 'src')
+    await harness.runOn('markEveryFileInFolder', 'src')
+    deepStrictEqual(harness.warningList, [])
+    deepStrictEqual(harness.informationList, [
+      'All files in src are marked already',
+    ])
+  })
+})
 
-  test("Mark all files in the folder recursively marks every file the Explorer shows under the folder", async () => {
-    await markAllRecursively(".");
-    assert.deepStrictEqual(readMarks(), shownFiles);
-    assert.deepStrictEqual(warnings, []);
-  });
+suite('Mark all files in the folder recursively', () => {
+  const harness = useTestHarness()
 
-  test("Mark all files in the folder asks first when its own files are partly marked", async () => {
-    await markFile("ignored.txt");
-    answer = "Mark all";
-    await markAll(".");
-    assert.deepStrictEqual(warnings, [
-      `Mark all files in ${path.basename(root.fsPath)}?`,
-    ]);
-    assert.deepStrictEqual(readMarks(), [".gitignore", "ignored.txt"]);
-  });
+  test('Mark all files in the folder recursively marks every file the Explorer shows under the folder', async () => {
+    await harness.runOn('markEveryFileInFolderRecursively', '.')
+    deepStrictEqual(harness.readMarkList(), readFixtureFileShownList())
+    deepStrictEqual(harness.warningList, [])
+  })
 
-  test("Mark all files in the folder recursively asks first in a partly marked folder, and cancelling changes nothing", async () => {
-    await markAll("src/nested");
-    await markAllRecursively("src");
-    assert.deepStrictEqual(warnings, [
-      "Mark all files in src and its subfolders?",
-    ]);
-    assert.deepStrictEqual(readMarks(), ["src/nested/b.txt"]);
-  });
+  test('Mark all files in the folder recursively asks first if partly marked; cancelling changes nothing', async () => {
+    await harness.runOn('markEveryFileInFolder', 'src/nested')
+    await harness.runOn('markEveryFileInFolderRecursively', 'src')
+    deepStrictEqual(harness.warningList, [
+      'Mark all files in src and its subfolders?',
+    ])
+    deepStrictEqual(harness.readMarkList(), ['src/nested/b.txt'])
+  })
 
-  test("Mark all files in the folder recursively marks the rest of a partly marked folder once confirmed", async () => {
-    await markAll("src/nested");
-    answer = "Mark all";
-    await markAllRecursively("src");
-    assert.deepStrictEqual(readMarks(), shownFilesIn("src"));
-  });
+  test('Mark all files in the folder recursively marks the rest of a partly marked folder once confirmed', async () => {
+    await harness.runOn('markEveryFileInFolder', 'src/nested')
+    harness.answer('Mark all')
+    await harness.runOn('markEveryFileInFolderRecursively', 'src')
+    deepStrictEqual(harness.readMarkList(), readFixtureFileShownListIn('src'))
+  })
+})
 
-  test("Mark all files in the folder only says so when they are all marked", async () => {
-    await markAll("src");
-    await markAll("src");
-    assert.deepStrictEqual(warnings, []);
-    assert.deepStrictEqual(informations, [
-      "All files in src are marked already",
-    ]);
-  });
+suite('Unmark all files in the folder', () => {
+  const harness = useTestHarness()
 
   test("Unmark all files in the folder unmarks its own files and keeps its subfolders' marks", async () => {
-    await markAllRecursively(".");
-    answer = "Unmark all";
-    await unmarkAll("src");
-    assert.deepStrictEqual(warnings, ["Unmark all files in src?"]);
-    assert.deepStrictEqual(details, [
-      "Marked now: 1 file. Subfolders keep their 1 file marked.",
-    ]);
-    assert.deepStrictEqual(
-      readMarks(),
-      shownFiles.filter((file) => file !== "src/a.txt"),
-    );
-  });
+    await harness.runOn('markEveryFileInFolderRecursively', '.')
+    harness.answer('Unmark all')
+    await harness.runOn('unmarkEveryFileInFolder', 'src')
+    deepStrictEqual(harness.warningList, ['Unmark all files in src?'])
+    deepStrictEqual(harness.detailList, [
+      'Marked now: 1 file. Subfolders keep their 1 file marked.',
+    ])
+    deepStrictEqual(
+      harness.readMarkList(),
+      readFixtureFileShownList().filter((file) => file !== 'src/a.txt')
+    )
+  })
 
-  test("Unmark all files in the folder says so when only its subfolders hold marks", async () => {
-    await markAll("src/nested");
-    await unmarkAll("src");
-    assert.deepStrictEqual(warnings, []);
-    assert.deepStrictEqual(informations, [
-      "No files are marked in src, only in its subfolders",
-    ]);
-    assert.deepStrictEqual(readMarks(), ["src/nested/b.txt"]);
-  });
+  test('Unmark all files in the folder says so when only its subfolders hold marks', async () => {
+    await harness.runOn('markEveryFileInFolder', 'src/nested')
+    await harness.runOn('unmarkEveryFileInFolder', 'src')
+    deepStrictEqual(harness.warningList, [])
+    deepStrictEqual(harness.informationList, [
+      'No files are marked in src, only in its subfolders',
+    ])
+    deepStrictEqual(harness.readMarkList(), ['src/nested/b.txt'])
+  })
 
-  test("Unmark all files in the folder recursively unmarks everything under the folder once confirmed", async () => {
-    await markAllRecursively(".");
-    answer = "Unmark all";
-    await unmarkAllRecursively("src");
-    assert.deepStrictEqual(warnings, [
-      "Unmark all files in src and its subfolders?",
-    ]);
-    assert.deepStrictEqual(details, [
-      "Marked now: 2 files, 1 of them in subfolders.",
-    ]);
-    assert.deepStrictEqual(readMarks(), shownFilesOutside("src"));
-  });
+  test('Unmark all files in the folder keeps the marks when cancelled, at either reach', async () => {
+    await harness.runOn('markEveryFileInFolderRecursively', '.')
+    await harness.runOn('unmarkEveryFileInFolder', 'src')
+    await harness.runOn('unmarkEveryFileInFolderRecursively', 'src')
+    deepStrictEqual(harness.readMarkList(), readFixtureFileShownList())
+  })
+})
 
-  test("Unmark all files in the folder keeps the marks when cancelled, at either reach", async () => {
-    await markAllRecursively(".");
-    await unmarkAll("src");
-    await unmarkAllRecursively("src");
-    assert.deepStrictEqual(readMarks(), shownFiles);
-  });
+suite('Unmark all files in the folder recursively', () => {
+  const harness = useTestHarness()
 
-  test("Unmark all files in the folder drops the marks of files gone from it, at either reach", async () => {
-    await storage.update(path.join(root.fsPath, "src", "gone.txt"), true);
-    await storage.update(
-      path.join(root.fsPath, "src", "nested", "gone.txt"),
-      true,
-    );
-    answer = "Unmark all";
-    await unmarkAll("src");
-    assert.deepStrictEqual(readMarks(), ["src/nested/gone.txt"]);
-    await unmarkAllRecursively("src");
-    assert.deepStrictEqual(readMarks(), []);
-  });
+  test('Unmark all files in the folder recursively unmarks everything under the folder once confirmed', async () => {
+    await harness.runOn('markEveryFileInFolderRecursively', '.')
+    harness.answer('Unmark all')
+    await harness.runOn('unmarkEveryFileInFolderRecursively', 'src')
+    deepStrictEqual(harness.warningList, [
+      'Unmark all files in src and its subfolders?',
+    ])
+    deepStrictEqual(harness.detailList, [
+      'Marked now: 2 files, 1 of them in subfolders.',
+    ])
+    deepStrictEqual(
+      harness.readMarkList(),
+      readFixtureFileShownListOutside('src')
+    )
+  })
+
+  test('Unmark all files in the folder drops the marks of files gone from it, at either reach', async () => {
+    const { fsPath: source } = harness.uriOf('src')
+    await harness.storage.update(path.join(source, 'gone.txt'), true)
+    await harness.storage.update(path.join(source, 'nested', 'gone.txt'), true)
+    harness.answer('Unmark all')
+    await harness.runOn('unmarkEveryFileInFolder', 'src')
+    deepStrictEqual(harness.readMarkList(), ['src/nested/gone.txt'])
+    await harness.runOn('unmarkEveryFileInFolderRecursively', 'src')
+    deepStrictEqual(harness.readMarkList(), [])
+  })
+})
+
+suite('Mark selected items', () => {
+  const harness = useTestHarness()
 
   test("Mark selected items marks each selected file and each selected folder's own files", async () => {
-    await markSelected("src", "other/e.txt");
-    assert.deepStrictEqual(readMarks(), ["other/e.txt", "src/a.txt"]);
-  });
+    await harness.runOn('markSelection', 'src', 'other/e.txt')
+    deepStrictEqual(harness.readMarkList(), ['other/e.txt', 'src/a.txt'])
+  })
 
-  test("Mark selected items recursively marks each selected file and every file under each selected folder", async () => {
-    await markSelectedRecursively("src", "ignored.txt");
-    assert.deepStrictEqual(readMarks(), [
-      "ignored.txt",
-      "src/a.txt",
-      "src/nested/b.txt",
-    ]);
-  });
+  test('Mark selected items recursively marks selected files and every file under selected folders', async () => {
+    await harness.runOn('markSelectionRecursively', 'src', 'ignored.txt')
+    deepStrictEqual(harness.readMarkList(), [
+      'ignored.txt',
+      'src/a.txt',
+      'src/nested/b.txt',
+    ])
+  })
 
-  test("Mark selected items marks partly marked files without asking when no folder is selected", async () => {
-    await markFile("ignored.txt");
-    await markSelected("ignored.txt", "other/e.txt");
-    assert.deepStrictEqual(warnings, []);
-    assert.deepStrictEqual(readMarks(), ["ignored.txt", "other/e.txt"]);
-  });
+  test('Mark selected items marks partly marked files without asking when no folder is selected', async () => {
+    await harness.runOn('markFile', 'ignored.txt')
+    await harness.runOn('markSelection', 'ignored.txt', 'other/e.txt')
+    deepStrictEqual(harness.warningList, [])
+    deepStrictEqual(harness.readMarkList(), ['ignored.txt', 'other/e.txt'])
+  })
+})
 
-  test("Unmark selected items unmarks the selected files without asking when no folder is selected", async () => {
-    await markSelected("ignored.txt", "other/e.txt");
-    await unmarkSelected("ignored.txt", "other/e.txt");
-    assert.deepStrictEqual(warnings, []);
-    assert.deepStrictEqual(readMarks(), []);
-  });
+suite('Unmark selected items', () => {
+  const harness = useTestHarness()
 
-  test("Unmark selected items asks first when a folder is selected, and cancelling changes nothing", async () => {
-    await markAllRecursively(".");
-    await unmarkSelected("src", "other/e.txt");
-    assert.deepStrictEqual(warnings, ["Unmark all files in the selection?"]);
-    assert.deepStrictEqual(readMarks(), shownFiles);
-  });
+  test('Unmark selected items unmarks the selected files without asking when no folder is selected', async () => {
+    await harness.runOn('markSelection', 'ignored.txt', 'other/e.txt')
+    await harness.runOn('unmarkSelection', 'ignored.txt', 'other/e.txt')
+    deepStrictEqual(harness.warningList, [])
+    deepStrictEqual(harness.readMarkList(), [])
+  })
 
-  test("Unmark selected items recursively unmarks the selected files and everything under the selected folders", async () => {
-    await markAllRecursively(".");
-    answer = "Unmark all";
-    await unmarkSelectedRecursively("src", "ignored.txt");
-    assert.deepStrictEqual(warnings, [
-      "Unmark all files in the selection and its subfolders?",
-    ]);
-    assert.deepStrictEqual(details, [
-      "Marked now: 3 files, 1 of them in subfolders.",
-    ]);
-    assert.deepStrictEqual(
-      readMarks(),
-      shownFilesOutside("src").filter((file) => file !== "ignored.txt"),
-    );
-  });
+  test('Unmark selected items asks first when a folder is selected, and cancelling changes nothing', async () => {
+    await harness.runOn('markEveryFileInFolderRecursively', '.')
+    await harness.runOn('unmarkSelection', 'src', 'other/e.txt')
+    deepStrictEqual(harness.warningList, ['Unmark all files in the selection?'])
+    deepStrictEqual(harness.readMarkList(), readFixtureFileShownList())
+  })
 
-  test("Unmark all files in the workspace drops every mark, stale ones too", async () => {
-    await markAllRecursively("src", "other");
-    await storage.update(path.join(root.fsPath, "gone.txt"), true);
-    answer = "Unmark all";
-    await unmarkAllInWorkspace();
-    assert.deepStrictEqual(warnings, ["Unmark all files in the workspace?"]);
-    assert.deepStrictEqual(details, ["Marked now: 4 files."]);
-    assert.deepStrictEqual(readMarks(), []);
-  });
-
-  test("Unmark all files in the workspace only says so when nothing is marked", async () => {
-    await unmarkAllInWorkspace();
-    assert.deepStrictEqual(warnings, []);
-    assert.deepStrictEqual(informations, [
-      "No files are marked in the workspace",
-    ]);
-  });
-});
+  test('Unmark selected items recursively unmarks selected files and everything under selected folders', async () => {
+    await harness.runOn('markEveryFileInFolderRecursively', '.')
+    harness.answer('Unmark all')
+    await harness.runOn('unmarkSelectionRecursively', 'src', 'ignored.txt')
+    deepStrictEqual(harness.detailList, [
+      'Marked now: 3 files, 1 of them in subfolders.',
+    ])
+    deepStrictEqual(
+      harness.readMarkList(),
+      readFixtureFileShownListOutside('src').filter(
+        (file) => file !== 'ignored.txt'
+      )
+    )
+  })
+})

@@ -27,11 +27,11 @@ Note that the marked files are stored in the workspace local storage. In case of
 
 ### Mark/Unmark files from contextual menus
 
-![Mark/Unmark files](images/markfile.gif)
+![Mark/Unmark files](image/markfile.gif)
 
 ### Import marks from `scope.txt` file
 
-![Mark files from scope file](images/scope.gif)
+![Mark files from scope file](image/scope.gif)
 
 ## Extension Settings
 

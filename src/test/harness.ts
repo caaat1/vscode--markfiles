@@ -1,0 +1,205 @@
+import { ok } from 'node:assert/strict'
+import path from 'node:path'
+
+import {
+  type ExtensionContext,
+  type Memento,
+  type MessageOptions,
+  Uri,
+  commands,
+  extensions,
+  window,
+  workspace,
+} from 'vscode'
+
+import { extensionId, markedPathMapContextKey } from '../manifest.ts'
+
+import { compareByCodeUnit } from './fixture.ts'
+import { isObject } from './object.ts'
+
+type TestHarnessExecuteCommand = typeof commands.executeCommand
+
+type TestHarnessWindow = Readonly<
+  Pick<
+    typeof window,
+    'showInformationMessage' | 'showInputBox' | 'showWarningMessage'
+  >
+>
+
+function isHolding(value: unknown, markedPath: string): boolean {
+  return isObject(value) && Object.hasOwn(value, markedPath)
+}
+
+class TestHarness {
+  public readonly detailList: (string | undefined)[] = []
+
+  public readonly informationList: string[] = []
+
+  public readonly published: unknown[] = []
+
+  public readonly warningList: string[] = []
+
+  #answer: string | undefined
+
+  #executeCommand: TestHarnessExecuteCommand | undefined
+
+  #input: string | undefined
+
+  #nextPublished: PromiseWithResolvers<unknown> = Promise.withResolvers()
+
+  #root: Uri | undefined
+
+  #storage: Memento | undefined
+
+  #window: TestHarnessWindow | undefined
+
+  public get root(): Uri {
+    ok(this.#root !== undefined)
+    return this.#root
+  }
+
+  public get storage(): Memento {
+    ok(this.#storage !== undefined)
+    return this.#storage
+  }
+
+  public answer(value: string | undefined): void {
+    this.#answer = value
+  }
+
+  public enter(value: string | undefined): void {
+    this.#input = value
+  }
+
+  public readMarkList(): readonly string[] {
+    return this.storage
+      .keys()
+      .map((key) =>
+        path.relative(this.root.fsPath, key).split(path.sep).join('/')
+      )
+      .toSorted(compareByCodeUnit)
+  }
+
+  public async reset(): Promise<undefined> {
+    this.#answer = 'Unmark all'
+    await commands.executeCommand('markFilesPlus.unmarkEveryFileInWorkspace')
+    this.#answer = undefined
+    this.#input = undefined
+    this.detailList.length = 0
+    this.informationList.length = 0
+    this.published.length = 0
+    this.warningList.length = 0
+  }
+
+  public async runOn(
+    command: string,
+    ...itemList: readonly string[]
+  ): Promise<undefined> {
+    const [first] = itemList
+    ok(first !== undefined)
+    await commands.executeCommand(
+      `markFilesPlus.${command}`,
+      this.uriOf(first),
+      itemList.map((item) => this.uriOf(item))
+    )
+  }
+
+  public async start(): Promise<undefined> {
+    const [folder] = workspace.workspaceFolders ?? []
+    const extension = extensions.getExtension<ExtensionContext>(extensionId)
+    ok(folder !== undefined && extension !== undefined)
+    const { uri } = folder
+    const { workspaceState } = await extension.activate()
+    this.#root = uri
+    this.#storage = workspaceState
+    this.#fakeWindow()
+    this.#fakeExecuteCommand()
+  }
+
+  public stop(): void {
+    Object.assign(window, this.#window)
+    Object.assign(commands, { executeCommand: this.#executeCommand })
+  }
+
+  public uriOf(file: string): Uri {
+    return Uri.joinPath(this.root, file)
+  }
+
+  public async waitForPublished(markedPath: string): Promise<undefined> {
+    const value = await this.#nextPublished.promise
+    if (!isHolding(value, markedPath)) {
+      await this.waitForPublished(markedPath)
+    }
+  }
+
+  #buildWindowFake(): TestHarnessWindow {
+    return {
+      showInformationMessage: (
+        message: string
+      ): Thenable<string | undefined> => {
+        this.informationList.push(message)
+        return Promise.resolve(this.#answer)
+      },
+      showInputBox: (): Thenable<string | undefined> =>
+        Promise.resolve(this.#input),
+      showWarningMessage: (
+        message: string,
+        options?: Readonly<MessageOptions>
+      ): Thenable<string | undefined> => {
+        this.warningList.push(message)
+        this.detailList.push(options?.detail)
+        return Promise.resolve(this.#answer)
+      },
+    }
+  }
+
+  #fakeExecuteCommand(): void {
+    const { executeCommand } = commands
+    this.#executeCommand = executeCommand
+    Object.assign(commands, {
+      executeCommand: async (
+        command: string,
+        ...rest: readonly unknown[]
+      ): Promise<unknown> => {
+        const result: unknown = await executeCommand(command, ...rest)
+        this.#record(command, rest)
+        return result
+      },
+    })
+  }
+
+  #fakeWindow(): void {
+    this.#window = {
+      showInformationMessage: window.showInformationMessage,
+      showInputBox: window.showInputBox,
+      showWarningMessage: window.showWarningMessage,
+    }
+    Object.assign(window, this.#buildWindowFake())
+  }
+
+  #record(command: string, rest: readonly unknown[]): void {
+    const [key, value] = rest
+    if (command !== 'setContext' || key !== markedPathMapContextKey) {
+      return
+    }
+    this.published.push(value)
+    this.#nextPublished.resolve(value)
+    this.#nextPublished = Promise.withResolvers()
+  }
+}
+
+function useTestHarness(): TestHarness {
+  const harness = new TestHarness()
+  suiteSetup(async () => {
+    await harness.start()
+  })
+  setup(async () => {
+    await harness.reset()
+  })
+  suiteTeardown(() => {
+    harness.stop()
+  })
+  return harness
+}
+
+export { type TestHarness, useTestHarness }
