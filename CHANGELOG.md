@@ -47,3 +47,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Mark all files` and `Unmark all files` in a folder's context menu in the explorer, acting on every selected folder. All files are those the explorer shows in the folder. A confirmation is asked whenever existing marks would be lost.
 - `Unmark all files in the workspace` in the command palette. It also drops the marks of files that no longer exist.
+
+## [1.2.1] - 2026-12-23
+
+### Changed
+
+- The icon shows 📌, the pushpin that marks files by default, in place of the round pushpin 📍. It draws the Pushpin of Microsoft's Fluent Emoji (MIT License, see `NOTICE.md`), which is how Windows 11 draws 📌.
