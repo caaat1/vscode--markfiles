@@ -29,10 +29,13 @@ export function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
     vscode.commands.registerCommand(
       "markFilesPlus.markUnmarkActiveFile",
-      async () => {
-        const uri = vscode.window.activeTextEditor?.document.uri;
+      async (tabFile?: unknown) => {
+        const uri =
+          tabFile instanceof vscode.Uri
+            ? tabFile
+            : vscode.window.activeTextEditor?.document.uri;
         if (uri) {
-          provider.markOrUnmarkFiles([uri]);
+          await provider.markOrUnmarkFiles([uri]);
         }
       },
     ),
@@ -50,8 +53,10 @@ export function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
     vscode.commands.registerCommand(
       "markFilesPlus.markUnmarkSelectedFile",
-      async (clickedFile: vscode.Uri, selectedFiles: vscode.Uri[]) => {
-        provider.markOrUnmarkFiles(selectedFiles);
+      async (clickedFile?: vscode.Uri, selectedFiles?: vscode.Uri[]) => {
+        await provider.markOrUnmarkFiles(
+          readExplorerSelection(clickedFile, selectedFiles),
+        );
       },
     ),
   );

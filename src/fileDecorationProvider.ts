@@ -68,32 +68,27 @@ export class DecorationProvider implements FileDecorationProvider {
 
   //mark or unmark files
   public async markOrUnmarkFiles(uris: Uri[]) {
-    uris.forEach(async (uri) => {
-      const stat = await workspace.fs.stat(uri);
-      switch (stat.type) {
-        case FileType.Directory: {
-          // recurse
-          const files = (await workspace.fs.readDirectory(uri)).map((tu) =>
-            Uri.file(`${uri}/${tu[0]}`),
-          );
-          return this.markOrUnmarkFiles(files);
-        }
-        case FileType.File: {
-          const fPath = uri.fsPath;
-          if (this.markedFiles.has(uri.fsPath)) {
-            this.markedFiles.delete(fPath);
-            getStorage().update(fPath, undefined); //remove from WS storage
-          } else {
-            this.markedFiles.add(fPath);
-            getStorage().update(fPath, true); // add to WS storage
+    await Promise.all(
+      uris.map(async (uri) => {
+        const stat = await workspace.fs.stat(uri);
+        switch (stat.type) {
+          case FileType.File: {
+            const fPath = uri.fsPath;
+            if (this.markedFiles.has(uri.fsPath)) {
+              this.markedFiles.delete(fPath);
+              await getStorage().update(fPath, undefined); //remove from WS storage
+            } else {
+              this.markedFiles.add(fPath);
+              await getStorage().update(fPath, true); // add to WS storage
+            }
+            this._onDidChangeFileDecorations.fire(uri);
+            return;
           }
-          this._onDidChangeFileDecorations.fire(uri);
-          return;
+          default:
+            return;
         }
-        default:
-          return;
-      }
-    });
+      }),
+    );
   }
 
   public async markAllFilesIn(uris: Uri[], reach: FolderReach) {

@@ -9,10 +9,16 @@ import { extension } from "../utils";
 type ManifestCommand = { command: string };
 type ManifestColor = { id: string };
 type ManifestConfiguration = { properties: Record<string, unknown> };
+type ManifestMenuItem = { command: string; when?: string };
+type ManifestMenus = {
+  commandPalette: ManifestMenuItem[];
+  "explorer/context": ManifestMenuItem[];
+};
 type ManifestContributes = {
   colors: ManifestColor[];
   commands: ManifestCommand[];
   configuration: ManifestConfiguration;
+  menus: ManifestMenus;
 };
 type Manifest = { contributes: ManifestContributes };
 
@@ -33,6 +39,18 @@ suite("Manifest", () => {
       (key) => !key.startsWith(`${configurationSection}.`),
     );
     assert.deepStrictEqual(outside, []);
+  });
+
+  test("Every command in the explorer's context menu is hidden from the command palette", () => {
+    const hidden = new Set(
+      contributes.menus.commandPalette
+        .filter(({ when }) => when === "false")
+        .map(({ command }) => command),
+    );
+    const shown = contributes.menus["explorer/context"]
+      .map(({ command }) => command)
+      .filter((command) => !hidden.has(command));
+    assert.deepStrictEqual(shown, []);
   });
 
   test("The manifest contributes the colour the code marks files with", () => {

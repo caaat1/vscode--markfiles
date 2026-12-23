@@ -2,7 +2,7 @@
   "name": "mark-files-plus",
   "displayName": "Mark Files Plus",
   "description": "Mark files in the explorer, one by one or every file in a folder at once. A fork of Mark Files.",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "publisher": "fibber",
   "engines": {
     "vscode": "^1.76.0"
@@ -38,19 +38,19 @@
       },
       {
         "command": "markFilesPlus.markAllFilesInFolder",
-        "title": "Mark all files"
+        "title": "Mark all files in the folder"
       },
       {
         "command": "markFilesPlus.markAllFilesInFolderAndSubfolders",
-        "title": "Mark all files, subfolders included"
+        "title": "Mark all files in the folder and subfolders"
       },
       {
         "command": "markFilesPlus.unmarkAllFilesInFolder",
-        "title": "Unmark all files"
+        "title": "Unmark all files in the folder"
       },
       {
         "command": "markFilesPlus.unmarkAllFilesInFolderAndSubfolders",
-        "title": "Unmark all files, subfolders included"
+        "title": "Unmark all files in the folder and subfolders"
       },
       {
         "command": "markFilesPlus.unmarkAllFilesInWorkspace",
@@ -59,6 +59,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "markFilesPlus.markUnmarkSelectedFile",
+          "when": "false"
+        },
         {
           "command": "markFilesPlus.markAllFilesInFolder",
           "when": "false"
@@ -79,7 +83,8 @@
       "explorer/context": [
         {
           "command": "markFilesPlus.markUnmarkSelectedFile",
-          "group": "Mark/Unmark file@1"
+          "group": "Mark/Unmark file@1",
+          "when": "!explorerResourceIsFolder"
         },
         {
           "command": "markFilesPlus.markAllFilesInFolder",

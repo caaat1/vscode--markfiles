@@ -73,3 +73,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Mark all files, subfolders included` and `Unmark all files, subfolders included` in a folder's context menu, acting on every file under the folder.
 - The confirmations say how far they reach. Unmarking a folder's own files says how many marks its subfolders keep; unmarking with subfolders included says how many of the marks are in subfolders.
 - When a folder has files, or marks, only in its subfolders, `Mark all files` and `Unmark all files` say so.
+
+## [2.2.0] - 2026-12-23
+
+### Changed
+
+- The folder commands read `Mark all files in the folder`, `Mark all files in the folder and subfolders`, `Unmark all files in the folder` and `Unmark all files in the folder and subfolders`.
+- `Mark/Unmark selected file(s)` shows only on files, and leaves folders in a selection as they are; the folder commands handle folders.
+
+### Fixed
+
+- `Mark/Unmark selected file(s)` on a folder failed with an ENOENT error on Windows, as it built each file's path from the folder's address (`file:///d%3A/…`) in place of its path.
+- `Mark/Unmark current file` in an editor tab's context menu acts on that tab's file, not on the active editor's.
+- `Mark/Unmark selected file(s)` no longer shows in the command palette, where it had no selection to act on.
