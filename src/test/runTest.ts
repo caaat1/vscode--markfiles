@@ -1,8 +1,11 @@
+import { rmSync } from "fs";
 import * as path from "path";
 
 import { runTests } from "@vscode/test-electron";
+import { createFixture } from "./fixture";
 
 async function main() {
+  const workspacePath = createFixture();
   try {
     // The folder containing the Extension Manifest package.json
     // Passed to `--extensionDevelopmentPath`
@@ -16,11 +19,13 @@ async function main() {
     await runTests({
       extensionDevelopmentPath,
       extensionTestsPath,
-      launchArgs: [path.resolve(__dirname, "./example/")],
+      launchArgs: [workspacePath],
     });
   } catch (err) {
     console.error("Failed to run tests");
-    process.exit(1);
+    process.exitCode = 1;
+  } finally {
+    rmSync(workspacePath, { force: true, maxRetries: 5, recursive: true });
   }
 }
 
