@@ -66,7 +66,13 @@ const config: Linter.Config[] = [
   {
     settings: {
       'import-x/core-modules': ['vscode'],
-      node: { allowModules: ['vscode'] },
+      node: {
+        allowModules: ['vscode'],
+        convertPath: {
+          'src/**/*.mts': [String.raw`^src/(.+)\.mts$`, 'out/$1.mjs'],
+          'src/**/*.ts': [String.raw`^src/(.+)\.ts$`, 'out/$1.js'],
+        },
+      },
     },
   },
 ]

@@ -19,6 +19,15 @@
     "onStartupFinished"
   ],
   "main": "./out/extension.js",
+  "files": [
+    "CHANGELOG.md",
+    "LICENSE.md",
+    "NOTICE.md",
+    "icon.png",
+    "image/",
+    "node_modules/ignore/",
+    "out/*.js"
+  ],
   "contributes": {
     "commands": [
       {

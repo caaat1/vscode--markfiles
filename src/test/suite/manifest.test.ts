@@ -1,4 +1,6 @@
 import { deepStrictEqual, ok } from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
 import { type Extension, commands, extensions } from 'vscode'
 
 import {
@@ -25,6 +27,8 @@ type ManifestContributes = Readonly<{
 
 type Manifest = Readonly<{
   contributes: ManifestContributes
+  dependencies: Readonly<Record<string, string>>
+  files: readonly string[]
   name: string
   publisher: string
 }>
@@ -105,9 +109,43 @@ function isManifest(value: unknown): value is Manifest {
   return (
     isObject(value) &&
     Object.hasOwn(value, 'contributes') &&
+    Object.hasOwn(value, 'dependencies') &&
+    Object.hasOwn(value, 'files') &&
     Object.hasOwn(value, 'name') &&
     Object.hasOwn(value, 'publisher')
   )
+}
+
+async function readPackageDependencyList(
+  root: string,
+  name: string
+): Promise<readonly string[]> {
+  const packagePath = path.join(root, 'node_modules', name, 'package.json')
+  const parsed: unknown = JSON.parse(await readFile(packagePath, 'utf8'))
+  ok(isObject(parsed))
+  const dependencyMap: unknown = Reflect.get(parsed, 'dependencies') ?? {}
+  ok(isObject(dependencyMap))
+  return Object.keys(dependencyMap)
+}
+
+async function readRuntimeDependencyList(
+  root: string,
+  nameList: readonly string[],
+  knownList: readonly string[] = []
+): Promise<readonly string[]> {
+  const unseenList = [...new Set(nameList)].filter(
+    (name) => !knownList.includes(name)
+  )
+  if (unseenList.length === 0) {
+    return knownList
+  }
+  const nextList = await Promise.all(
+    unseenList.map(async (name) => await readPackageDependencyList(root, name))
+  )
+  return await readRuntimeDependencyList(root, nextList.flat(), [
+    ...knownList,
+    ...unseenList,
+  ])
 }
 
 function isMembershipTrue(
@@ -163,7 +201,7 @@ function readManifest(): Manifest {
 }
 
 suite('Manifest', () => {
-  const { contributes, name, publisher } = readManifest()
+  const { contributes, dependencies, files, name, publisher } = readManifest()
 
   test('The manifest names the extension the code looks up', () => {
     deepStrictEqual(`${publisher}.${name}`, extensionId)
@@ -190,6 +228,17 @@ suite('Manifest', () => {
       contributes.colors.map(({ id }) => id),
       [markedFileColorId]
     )
+  })
+
+  test('The package ships every runtime dependency, and the ones they need', async () => {
+    const runtimeList = await readRuntimeDependencyList(
+      readExtension().extensionPath,
+      Object.keys(dependencies)
+    )
+    const unshipped = runtimeList.filter(
+      (dependency) => !files.includes(`node_modules/${dependency}/`)
+    )
+    deepStrictEqual(unshipped, [])
   })
 })
 
