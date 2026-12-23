@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "newLine": "lf",
+    "noEmit": false,
+    "noEmitOnError": true,
+    "outDir": "out",
+    "rootDir": "src",
+    "sourceMap": true
+  },
+  "extends": "./tsconfig.json",
+  "include": ["src"]
+}

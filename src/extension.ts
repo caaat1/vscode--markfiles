@@ -1,146 +1,199 @@
-import * as vscode from "vscode";
 import {
-  configurationSection,
-  DecorationProvider,
-  FolderReach,
-} from "./fileDecorationProvider";
+  type Disposable,
+  type ExtensionContext,
+  Uri,
+  commands,
+  window,
+  workspace,
+} from 'vscode'
 
-type ExplorerCommandRun = (uris: vscode.Uri[]) => Promise<void>;
+import { BulkMarker } from './bulkMarker.ts'
+import { MarkDecorationProvider } from './fileDecorationProvider.ts'
+import type { FolderReach } from './folderReach.ts'
+import { configSection } from './manifest.ts'
+import { MarkStore } from './markStore.ts'
+import { message } from './message.ts'
+import { ScopeFile } from './scopeFile.ts'
 
-let provider: DecorationProvider;
-let outputChannel: vscode.OutputChannel;
-let storage: vscode.Memento;
+type ExtensionCommandHandler = (
+  ...parameterList: readonly unknown[]
+) => Promise<undefined>
 
-// This method is called when the extension is activated
-export function activate(context: vscode.ExtensionContext) {
-  //create WS storage
-  storage = context.workspaceState;
-  if (!storage) {
-    vscode.window.showInformationMessage(
-      "Please create a workspace to save the marked files",
-    );
-  }
-  //initialize output channel
-  outputChannel = vscode.window.createOutputChannel("Mark Files Plus");
+type ExtensionExplorerCommand = Readonly<{
+  action: 'mark' | 'unmark'
+  reach: FolderReach
+}>
 
-  //register the decoration provider
-  provider = new DecorationProvider();
-  context.subscriptions.push(
-    vscode.window.registerFileDecorationProvider(provider),
-  );
+type ExtensionWorkerMap = Readonly<{
+  bulk: Readonly<BulkMarker>
+  scope: Readonly<ScopeFile>
+  store: Readonly<MarkStore>
+}>
 
-  context.subscriptions.push(
-    vscode.commands.registerCommand(
-      "markFilesPlus.markUnmarkActiveFile",
-      async (tabFile?: unknown) => {
-        const uri =
-          tabFile instanceof vscode.Uri
-            ? tabFile
-            : vscode.window.activeTextEditor?.document.uri;
-        if (uri) {
-          await provider.markOrUnmarkFiles([uri]);
-        }
-      },
-    ),
-  );
-
-  context.subscriptions.push(
-    vscode.commands.registerCommand(
-      "markFilesPlus.writeMarkedFilesToDisk",
-      async () => {
-        await provider.exportMarkedFilesToFile();
-      },
-    ),
-  );
-
-  const mark =
-    (reach: FolderReach): ExplorerCommandRun =>
-    (uris) =>
-      provider.markAllFilesIn(uris, reach);
-  const unmark =
-    (reach: FolderReach): ExplorerCommandRun =>
-    (uris) =>
-      provider.unmarkAllFilesIn(uris, reach);
-  const explorerCommands: Readonly<Record<string, ExplorerCommandRun>> = {
-    "markFilesPlus.markAllFilesInFolder": mark("shallow"),
-    "markFilesPlus.markAllFilesInFolderRecursively": mark("recursive"),
-    "markFilesPlus.markFile": mark("shallow"),
-    "markFilesPlus.markSelectedItems": mark("shallow"),
-    "markFilesPlus.markSelectedItemsRecursively": mark("recursive"),
-    "markFilesPlus.unmarkAllFilesInFolder": unmark("shallow"),
-    "markFilesPlus.unmarkAllFilesInFolderRecursively": unmark("recursive"),
-    "markFilesPlus.unmarkFile": unmark("shallow"),
-    "markFilesPlus.unmarkSelectedItems": unmark("shallow"),
-    "markFilesPlus.unmarkSelectedItemsRecursively": unmark("recursive"),
-  };
-  for (const [command, run] of Object.entries(explorerCommands)) {
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        command,
-        (clickedFile?: vscode.Uri, selectedFiles?: vscode.Uri[]) =>
-          run(readExplorerSelection(clickedFile, selectedFiles)),
-      ),
-    );
+const explorerCommandById: Readonly<Record<string, ExtensionExplorerCommand>> =
+  {
+    'markFilesPlus.markEveryFileInFolder': { action: 'mark', reach: 'shallow' },
+    'markFilesPlus.markEveryFileInFolderRecursively': {
+      action: 'mark',
+      reach: 'recursive',
+    },
+    'markFilesPlus.markFile': { action: 'mark', reach: 'shallow' },
+    'markFilesPlus.markSelection': { action: 'mark', reach: 'shallow' },
+    'markFilesPlus.markSelectionRecursively': {
+      action: 'mark',
+      reach: 'recursive',
+    },
+    'markFilesPlus.unmarkEveryFileInFolder': {
+      action: 'unmark',
+      reach: 'shallow',
+    },
+    'markFilesPlus.unmarkEveryFileInFolderRecursively': {
+      action: 'unmark',
+      reach: 'recursive',
+    },
+    'markFilesPlus.unmarkFile': { action: 'unmark', reach: 'shallow' },
+    'markFilesPlus.unmarkSelection': { action: 'unmark', reach: 'shallow' },
+    'markFilesPlus.unmarkSelectionRecursively': {
+      action: 'unmark',
+      reach: 'recursive',
+    },
   }
 
-  context.subscriptions.push(
-    vscode.commands.registerCommand(
-      "markFilesPlus.unmarkAllFilesInWorkspace",
-      () => provider.unmarkAllFilesInWorkspace(),
-    ),
-  );
-
-  context.subscriptions.push(
-    vscode.commands.registerCommand(
-      "markFilesPlus.reloadFromScopeFile",
-      async () => {
-        provider.loadFromScopeFile(true);
-        vscode.window.showInformationMessage(
-          "Loading marked files from scope file(s)",
-        );
-      },
-    ),
-  );
-
-  context.subscriptions.push(
-    //listen to configuration changes
-    vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration(configurationSection)) {
-        provider.configChanged();
-      }
-    }),
-  );
-
-  context.subscriptions.push(
-    vscode.workspace.onDidRenameFiles(async (rename) => {
-      if (rename.files.length === 0) {
-        return;
-      }
-
-      for (const file of rename.files) {
-        await provider.handleFileRename(file.oldUri, file.newUri);
-      }
-    }),
-  );
-  return context;
+function isAutoloadOn(): boolean {
+  return (
+    workspace
+      .getConfiguration(configSection)
+      .get<boolean>('autoloadFromScope') ?? false
+  )
 }
 
-//print to the output channel
-export const printChannelOutput = (content: string, reveal = false): void => {
-  outputChannel.appendLine(content);
-  if (reveal) {
-    outputChannel.show(true);
+function readCurrentFile(tab: unknown): Uri | undefined {
+  if (tab instanceof Uri) {
+    return tab
   }
-};
+  return window.activeTextEditor?.document.uri
+}
 
-export const getStorage = () => {
-  return storage;
-};
+function readExplorerSelection(
+  clicked: unknown,
+  selected: unknown
+): readonly Uri[] {
+  if (Array.isArray(selected)) {
+    const itemList: readonly unknown[] = selected
+    return itemList.filter((item) => item instanceof Uri)
+  }
+  if (clicked instanceof Uri) {
+    return [clicked]
+  }
+  return []
+}
 
-const readExplorerSelection = (
-  clickedFile?: vscode.Uri,
-  selectedFiles?: vscode.Uri[],
-): vscode.Uri[] => selectedFiles ?? (clickedFile ? [clickedFile] : []);
+async function runExplorerCommand(
+  bulk: Readonly<BulkMarker>,
+  { action, reach }: ExtensionExplorerCommand,
+  uriList: readonly Readonly<Uri>[]
+): Promise<undefined> {
+  if (action === 'mark') {
+    await bulk.markEveryFileIn(uriList, reach)
+    return
+  }
+  await bulk.unmarkEveryFileIn(uriList, reach)
+}
 
-// This method is called when the extension is deactivated
-export function deactivate() {}
+async function toggleCurrentFile(
+  store: Readonly<MarkStore>,
+  tab: unknown
+): Promise<undefined> {
+  const uri = readCurrentFile(tab)
+  if (uri !== undefined) {
+    await store.toggle(uri)
+  }
+}
+
+function buildCommandHandlerMap({
+  bulk,
+  scope,
+  store,
+}: ExtensionWorkerMap): ReadonlyMap<string, ExtensionCommandHandler> {
+  async function exportToScopeFile(): Promise<undefined> {
+    await scope.export()
+  }
+  async function reloadFromScopeFile(): Promise<undefined> {
+    await scope.reload()
+  }
+  async function toggleActiveFile(tab: unknown): Promise<undefined> {
+    await toggleCurrentFile(store, tab)
+  }
+  async function unmarkEveryFileInWorkspace(): Promise<undefined> {
+    await bulk.unmarkEveryFileInWorkspace()
+  }
+  const handlerMap = new Map<string, ExtensionCommandHandler>([
+    ['markFilesPlus.exportToScopeFile', exportToScopeFile],
+    ['markFilesPlus.markUnmarkActiveFile', toggleActiveFile],
+    ['markFilesPlus.reloadFromScopeFile', reloadFromScopeFile],
+    ['markFilesPlus.unmarkEveryFileInWorkspace', unmarkEveryFileInWorkspace],
+  ])
+  for (const [command, explorerCommand] of Object.entries(
+    explorerCommandById
+  )) {
+    handlerMap.set(command, async (clicked, selected) => {
+      await runExplorerCommand(
+        bulk,
+        explorerCommand,
+        readExplorerSelection(clicked, selected)
+      )
+    })
+  }
+  return handlerMap
+}
+
+function listenToWorkspace(store: Readonly<MarkStore>): readonly Disposable[] {
+  return [
+    workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration(configSection)) {
+        store.refresh()
+      }
+    }),
+    workspace.onDidRenameFiles(async ({ files }) => {
+      await Promise.all(
+        files.map(async (rename) => {
+          await store.rename(rename.oldUri, rename.newUri)
+        })
+      )
+    }),
+  ]
+}
+
+function registerEveryCommand(
+  workerMap: ExtensionWorkerMap
+): readonly Disposable[] {
+  return [...buildCommandHandlerMap(workerMap)].map(([command, handler]) =>
+    commands.registerCommand(command, handler)
+  )
+}
+
+async function activate(context: ExtensionContext): Promise<ExtensionContext> {
+  const output = window.createOutputChannel(message.output.name)
+  const store = new MarkStore(context.workspaceState)
+  const workerMap: ExtensionWorkerMap = {
+    bulk: new BulkMarker(store, output),
+    scope: new ScopeFile(store, output),
+    store,
+  }
+  context.subscriptions.push(
+    output,
+    store,
+    window.registerFileDecorationProvider(new MarkDecorationProvider(store)),
+    ...registerEveryCommand(workerMap),
+    ...listenToWorkspace(store)
+  )
+  const loadedCount = await store.load()
+  if (loadedCount > 0) {
+    output.appendLine(message.output.line.loadedFromStorage)
+  } else if (isAutoloadOn()) {
+    await workerMap.scope.load()
+  }
+  return context
+}
+
+export { activate }

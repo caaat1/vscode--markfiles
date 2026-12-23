@@ -1,186 +1,285 @@
-import * as assert from "assert";
-import * as vscode from "vscode";
+import { deepStrictEqual, ok } from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+import { type Extension, commands, extensions } from 'vscode'
+
 import {
-  configurationSection,
+  configSection,
+  extensionId,
   markedFileColorId,
-  markedPathsContextKey,
-} from "../../fileDecorationProvider";
-import { extension } from "../utils";
+  markedPathMapContextKey,
+} from '../../manifest.ts'
+import { isObject } from '../object.ts'
 
-type ManifestCommand = { command: string };
-type ManifestColor = { id: string };
-type ManifestConfiguration = { properties: Record<string, unknown> };
-type ManifestMenuItem = { command: string; when?: string };
-type ManifestMenus = {
-  commandPalette: ManifestMenuItem[];
-  "explorer/context": ManifestMenuItem[];
-};
-type ManifestContributes = {
-  colors: ManifestColor[];
-  commands: ManifestCommand[];
-  configuration: ManifestConfiguration;
-  menus: ManifestMenus;
-};
-type Manifest = { contributes: ManifestContributes };
-type WhenContext = Readonly<Record<string, unknown>>;
-type MenuSituation = { context: WhenContext; name: string };
+type ManifestMenuItem = Readonly<{ command: string; when?: string }>
 
-const isWhenTermTrue = (term: string, context: WhenContext): boolean => {
-  const membership = /^(\S+)\s+(not\s+)?in\s+(\S+)$/.exec(term);
-  if (membership) {
-    const [, itemKey, negation, sourceKey] = membership;
-    const item = context[itemKey];
-    const source = context[sourceKey];
-    const found =
-      typeof item === "string" &&
-      (Array.isArray(source)
-        ? source.includes(item)
-        : typeof source === "object" &&
-          source !== null &&
-          Object.prototype.hasOwnProperty.call(source, item));
-    return negation ? !found : found;
+type ManifestMenuMap = Readonly<{
+  commandPalette: readonly ManifestMenuItem[]
+  'explorer/context': readonly ManifestMenuItem[]
+}>
+
+type ManifestContributes = Readonly<{
+  colors: readonly Readonly<{ id: string }>[]
+  commands: readonly Readonly<{ command: string }>[]
+  configuration: Readonly<{ properties: Readonly<Record<string, unknown>> }>
+  menus: ManifestMenuMap
+}>
+
+type Manifest = Readonly<{
+  contributes: ManifestContributes
+  dependencies: Readonly<Record<string, string>>
+  files: readonly string[]
+  name: string
+  publisher: string
+}>
+
+type WhenContext = Readonly<Record<string, unknown>>
+
+const file = '/workspace/src/a.txt'
+
+const folder = '/workspace/src'
+
+const folderCommandList = [
+  'markFilesPlus.markEveryFileInFolder',
+  'markFilesPlus.markEveryFileInFolderRecursively',
+  'markFilesPlus.unmarkEveryFileInFolder',
+  'markFilesPlus.unmarkEveryFileInFolderRecursively',
+]
+
+const selectionCommandList = [
+  'markFilesPlus.markSelection',
+  'markFilesPlus.markSelectionRecursively',
+  'markFilesPlus.unmarkSelection',
+  'markFilesPlus.unmarkSelectionRecursively',
+]
+
+const contextBySituation: Readonly<Record<string, WhenContext>> = {
+  'one file, before any mark is published': { resourcePath: file },
+  'one folder': {
+    explorerResourceIsFolder: true,
+    [markedPathMapContextKey]: {},
+    resourcePath: folder,
+  },
+  'one folder at the path of a marked file it replaced': {
+    explorerResourceIsFolder: true,
+    [markedPathMapContextKey]: { [folder]: true },
+    resourcePath: folder,
+  },
+  'one marked file': {
+    [markedPathMapContextKey]: { [file]: true },
+    resourcePath: file,
+  },
+  'one unmarked file': { [markedPathMapContextKey]: {}, resourcePath: file },
+  'several items, right-clicked on a folder': {
+    explorerResourceIsFolder: true,
+    listMultiSelection: true,
+    [markedPathMapContextKey]: {},
+    resourcePath: folder,
+  },
+  'several items, right-clicked on a marked file': {
+    listMultiSelection: true,
+    [markedPathMapContextKey]: { [file]: true },
+    resourcePath: file,
+  },
+}
+
+const offeredCommandListBySituation: Readonly<
+  Record<string, readonly string[]>
+> = {
+  'one file, before any mark is published': ['markFilesPlus.markFile'],
+  'one folder': folderCommandList,
+  'one folder at the path of a marked file it replaced': folderCommandList,
+  'one marked file': ['markFilesPlus.unmarkFile'],
+  'one unmarked file': ['markFilesPlus.markFile'],
+  'several items, right-clicked on a folder': selectionCommandList,
+  'several items, right-clicked on a marked file': selectionCommandList,
+}
+
+function isIn(item: unknown, source: unknown): boolean {
+  if (typeof item !== 'string') {
+    return false
   }
-  const negated = /^!(\w+)$/.exec(term);
-  if (negated) {
-    return !context[negated[1]];
+  if (Array.isArray(source)) {
+    return source.includes(item)
   }
-  if (/^\w+$/.test(term)) {
-    return Boolean(context[term]);
+  return isObject(source) && Object.hasOwn(source, item)
+}
+
+function isManifest(value: unknown): value is Manifest {
+  return (
+    isObject(value) &&
+    Object.hasOwn(value, 'contributes') &&
+    Object.hasOwn(value, 'dependencies') &&
+    Object.hasOwn(value, 'files') &&
+    Object.hasOwn(value, 'name') &&
+    Object.hasOwn(value, 'publisher')
+  )
+}
+
+async function readPackageDependencyList(
+  root: string,
+  name: string
+): Promise<readonly string[]> {
+  const packagePath = path.join(root, 'node_modules', name, 'package.json')
+  const parsed: unknown = JSON.parse(await readFile(packagePath, 'utf8'))
+  ok(isObject(parsed))
+  const dependencyMap: unknown = Reflect.get(parsed, 'dependencies') ?? {}
+  ok(isObject(dependencyMap))
+  return Object.keys(dependencyMap)
+}
+
+async function readRuntimeDependencyList(
+  root: string,
+  nameList: readonly string[],
+  knownList: readonly string[] = []
+): Promise<readonly string[]> {
+  const unseenList = [...new Set(nameList)].filter(
+    (name) => !knownList.includes(name)
+  )
+  if (unseenList.length === 0) {
+    return knownList
   }
-  throw new Error(`The test's model of when clauses doesn't read "${term}"`);
-};
+  const nextList = await Promise.all(
+    unseenList.map(async (name) => await readPackageDependencyList(root, name))
+  )
+  return await readRuntimeDependencyList(root, nextList.flat(), [
+    ...knownList,
+    ...unseenList,
+  ])
+}
 
-const isWhenTrue = (when: string | undefined, context: WhenContext) =>
-  when === undefined ||
-  when.split("&&").every((term) => isWhenTermTrue(term.trim(), context));
+function isMembershipTrue(
+  item: string,
+  rest: readonly string[],
+  context: WhenContext
+): boolean {
+  const source = rest.at(-1) ?? ''
+  const operator = rest.slice(0, -1).join(' ')
+  if (operator === 'in') {
+    return isIn(context[item], context[source])
+  }
+  if (operator === 'not in') {
+    return !isIn(context[item], context[source])
+  }
+  throw new Error(`The test's model of when clauses lacks "${operator}"`)
+}
 
-suite("Manifest", () => {
-  const { contributes } = extension.packageJSON as Manifest;
+function isTruthy(value: unknown): boolean {
+  return value !== undefined && value !== false
+}
 
-  test("Every command the manifest contributes is registered", async () => {
-    await extension.activate();
-    const registered = new Set(await vscode.commands.getCommands(true));
+function isWhenTermTrue(term: string, context: WhenContext): boolean {
+  const [subject = '', ...rest] = term.split(/\s+/v)
+  if (rest.length > 0) {
+    return isMembershipTrue(subject, rest, context)
+  }
+  if (subject.startsWith('!')) {
+    return !isTruthy(context[subject.slice(1)])
+  }
+  return isTruthy(context[subject])
+}
+
+function isWhenTrue(when: string | undefined, context: WhenContext): boolean {
+  return (
+    when === undefined ||
+    when.split('&&').every((term) => isWhenTermTrue(term.trim(), context))
+  )
+}
+
+function readExtension(): Extension<unknown> {
+  const extension: Extension<unknown> | undefined =
+    extensions.getExtension(extensionId)
+  ok(extension !== undefined)
+  return extension
+}
+
+function readManifest(): Manifest {
+  const extension: Readonly<{ packageJSON: unknown }> = readExtension()
+  const { packageJSON: manifest } = extension
+  ok(isManifest(manifest))
+  return manifest
+}
+
+suite('Manifest', () => {
+  const { contributes, dependencies, files, name, publisher } = readManifest()
+
+  test('The manifest names the extension the code looks up', () => {
+    deepStrictEqual(`${publisher}.${name}`, extensionId)
+  })
+
+  test('Every command the manifest contributes is registered', async () => {
+    await readExtension().activate()
+    const registered = new Set(await commands.getCommands(true))
     const unregistered = contributes.commands
       .map(({ command }) => command)
-      .filter((command) => !registered.has(command));
-    assert.deepStrictEqual(unregistered, []);
-  });
+      .filter((command) => !registered.has(command))
+    deepStrictEqual(unregistered, [])
+  })
 
-  test("Every setting the manifest contributes is in the section the code reads", () => {
+  test('Every setting the manifest contributes is in the section the code reads', () => {
     const outside = Object.keys(contributes.configuration.properties).filter(
-      (key) => !key.startsWith(`${configurationSection}.`),
-    );
-    assert.deepStrictEqual(outside, []);
-  });
+      (key) => !key.startsWith(`${configSection}.`)
+    )
+    deepStrictEqual(outside, [])
+  })
+
+  test('The manifest contributes the colour the code marks files with', () => {
+    deepStrictEqual(
+      contributes.colors.map(({ id }) => id),
+      [markedFileColorId]
+    )
+  })
+
+  test('The package ships every runtime dependency, and the ones they need', async () => {
+    const runtimeList = await readRuntimeDependencyList(
+      readExtension().extensionPath,
+      Object.keys(dependencies)
+    )
+    const unshipped = runtimeList.filter(
+      (dependency) => !files.includes(`node_modules/${dependency}/`)
+    )
+    deepStrictEqual(unshipped, [])
+  })
+})
+
+suite("Manifest: the explorer's context menu", () => {
+  const {
+    contributes: { menus },
+  } = readManifest()
+  const { commandPalette, 'explorer/context': explorerMenu } = menus
 
   test("Every command in the explorer's context menu is hidden from the command palette", () => {
     const hidden = new Set(
-      contributes.menus.commandPalette
-        .filter(({ when }) => when === "false")
-        .map(({ command }) => command),
-    );
-    const shown = contributes.menus["explorer/context"]
+      commandPalette
+        .filter(({ when }) => when === 'false')
+        .map(({ command }) => command)
+    )
+    const shown = explorerMenu
       .map(({ command }) => command)
-      .filter((command) => !hidden.has(command));
-    assert.deepStrictEqual(shown, []);
-  });
+      .filter((command) => !hidden.has(command))
+    deepStrictEqual(shown, [])
+  })
 
   test("The explorer's context menu checks marks in the context key the code publishes", () => {
-    const keys = contributes.menus["explorer/context"].flatMap(({ when }) =>
-      Array.from((when ?? "").matchAll(/\bin\s+(\S+)/g), (match) => match[1]),
-    );
-    assert.ok(keys.length > 0);
-    assert.deepStrictEqual(Array.from(new Set(keys)), [markedPathsContextKey]);
-  });
+    const keyList = explorerMenu.flatMap(({ when = '' }) =>
+      Array.from(
+        when.matchAll(/\bin\s+(?<key>\S+)/gv),
+        ({ groups }) => groups?.['key']
+      )
+    )
+    ok(keyList.length > 0)
+    deepStrictEqual([...new Set(keyList)], [markedPathMapContextKey])
+  })
 
   test("The explorer's context menu offers the commands that fit what is selected", () => {
-    const file = "/workspace/src/a.txt";
-    const folder = "/workspace/src";
-    const situations: MenuSituation[] = [
-      {
-        context: { resourcePath: file },
-        name: "one file, before any mark is published",
-      },
-      {
-        context: { resourcePath: file, [markedPathsContextKey]: {} },
-        name: "one unmarked file",
-      },
-      {
-        context: {
-          resourcePath: file,
-          [markedPathsContextKey]: { [file]: true },
-        },
-        name: "one marked file",
-      },
-      {
-        context: {
-          explorerResourceIsFolder: true,
-          resourcePath: folder,
-          [markedPathsContextKey]: {},
-        },
-        name: "one folder",
-      },
-      {
-        context: {
-          explorerResourceIsFolder: true,
-          resourcePath: folder,
-          [markedPathsContextKey]: { [folder]: true },
-        },
-        name: "one folder at the path of a marked file it replaced",
-      },
-      {
-        context: {
-          listMultiSelection: true,
-          resourcePath: file,
-          [markedPathsContextKey]: { [file]: true },
-        },
-        name: "several items, right-clicked on a marked file",
-      },
-      {
-        context: {
-          explorerResourceIsFolder: true,
-          listMultiSelection: true,
-          resourcePath: folder,
-          [markedPathsContextKey]: {},
-        },
-        name: "several items, right-clicked on a folder",
-      },
-    ];
-    const folderCommands = [
-      "markFilesPlus.markAllFilesInFolder",
-      "markFilesPlus.markAllFilesInFolderRecursively",
-      "markFilesPlus.unmarkAllFilesInFolder",
-      "markFilesPlus.unmarkAllFilesInFolderRecursively",
-    ];
-    const selectedItemsCommands = [
-      "markFilesPlus.markSelectedItems",
-      "markFilesPlus.markSelectedItemsRecursively",
-      "markFilesPlus.unmarkSelectedItems",
-      "markFilesPlus.unmarkSelectedItemsRecursively",
-    ];
     const offered = Object.fromEntries(
-      situations.map(({ context, name }) => [
-        name,
-        contributes.menus["explorer/context"]
+      Object.entries(contextBySituation).map(([situation, context]) => [
+        situation,
+        explorerMenu
           .filter(({ when }) => isWhenTrue(when, context))
           .map(({ command }) => command),
-      ]),
-    );
-    assert.deepStrictEqual(offered, {
-      "one file, before any mark is published": ["markFilesPlus.markFile"],
-      "one unmarked file": ["markFilesPlus.markFile"],
-      "one marked file": ["markFilesPlus.unmarkFile"],
-      "one folder": folderCommands,
-      "one folder at the path of a marked file it replaced": folderCommands,
-      "several items, right-clicked on a marked file": selectedItemsCommands,
-      "several items, right-clicked on a folder": selectedItemsCommands,
-    });
-  });
-
-  test("The manifest contributes the colour the code marks files with", () => {
-    assert.deepStrictEqual(
-      contributes.colors.map(({ id }) => id),
-      [markedFileColorId],
-    );
-  });
-});
+      ])
+    )
+    deepStrictEqual(offered, offeredCommandListBySituation)
+  })
+})

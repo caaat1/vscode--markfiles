@@ -1,466 +1,70 @@
-import path = require("path");
-import { existsSync, writeFile } from "fs";
-import ignore from "ignore";
 import {
-  CancellationToken,
-  commands,
-  Event,
-  EventEmitter,
+  type CancellationToken,
   FileDecoration,
-  FileDecorationProvider,
-  FileType,
-  RelativePattern,
+  type FileDecorationProvider,
   ThemeColor,
-  Uri,
-  window,
+  type Uri,
+  type WorkspaceConfiguration,
   workspace,
-} from "vscode";
-import { getStorage, printChannelOutput } from "./extension";
-import { asyncReadFile } from "./utils";
+} from 'vscode'
 
-export const configurationSection = "markFilesPlus";
+import { configSection, markedFileColorId } from './manifest.ts'
+import type { MarkStore, MarkStoreChangeEvent } from './markStore.ts'
+import { message } from './message.ts'
 
-export const markedFileColorId = `${configurationSection}.markedFileColor`;
+function hasStyle(style: unknown, part: 'color' | 'icon'): boolean {
+  return style === part || style === 'both'
+}
 
-export const markedPathsContextKey = `${configurationSection}.markedPaths`;
+function readMarkBadge(
+  config: Readonly<WorkspaceConfiguration>
+): string | undefined {
+  if (!hasStyle(config.get('colorMarkedFile'), 'icon')) {
+    return undefined
+  }
+  return config.get<string>('markedFileIcon')
+}
 
-export type FolderReach = "shallow" | "recursive";
+function readMarkColor(
+  config: Readonly<WorkspaceConfiguration>
+): ThemeColor | undefined {
+  if (!hasStyle(config.get('colorMarkedFile'), 'color')) {
+    return undefined
+  }
+  return new ThemeColor(markedFileColorId)
+}
 
-const folderReachPatterns: Readonly<Record<FolderReach, string>> = {
-  shallow: "*",
-  recursive: "**/*",
-};
+function createMarkDecoration(): FileDecoration {
+  const config = workspace.getConfiguration(configSection)
+  const decoration = new FileDecoration(
+    readMarkBadge(config),
+    message.tooltip.marked,
+    readMarkColor(config)
+  )
+  decoration.propagate = true
+  return decoration
+}
 
-export class DecorationProvider implements FileDecorationProvider {
-  private readonly _onDidChangeFileDecorations: EventEmitter<Uri | Uri[]> =
-    new EventEmitter<Uri | Uri[]>();
-  readonly onDidChangeFileDecorations: Event<Uri | Uri[]> =
-    this._onDidChangeFileDecorations.event;
-  public markedFiles: Set<string> = new Set<string>();
+class MarkDecorationProvider implements FileDecorationProvider {
+  readonly #store: Readonly<MarkStore>
 
-  constructor() {
-    //try loading the existing marks
-    if (!this.loadMarkedFilesFromWSStorage()) {
-      //fallback to scope file if user config allows
-      const config = workspace.getConfiguration(configurationSection);
-      config.autoloadFromScope && this.loadFromScopeFile();
-    }
+  public constructor(store: Readonly<MarkStore>) {
+    this.#store = store
   }
 
-  provideFileDecoration(
-    uri: Uri,
-    token: CancellationToken,
+  public get onDidChangeFileDecorations(): MarkStoreChangeEvent {
+    return this.#store.onDidChange
+  }
+
+  public provideFileDecoration(
+    uri: Readonly<Uri>,
+    token: Readonly<CancellationToken>
   ): FileDecoration | undefined {
-    if (token.isCancellationRequested) {
-      return;
+    if (token.isCancellationRequested || !this.#store.isMarked(uri.fsPath)) {
+      return undefined
     }
-    const config = workspace.getConfiguration(configurationSection);
-    const colorize =
-      config.colorMarkedFile === "color" || config.colorMarkedFile === "both";
-    const icon =
-      config.colorMarkedFile === "icon" || config.colorMarkedFile === "both";
-    if (this.markedFiles.has(uri.fsPath)) {
-      return {
-        propagate: true,
-        badge: icon && config.markedFileIcon,
-        tooltip: "This file is marked",
-        color: colorize && new ThemeColor(markedFileColorId),
-      };
-    }
-  }
-
-  //mark or unmark files
-  public async markOrUnmarkFiles(uris: Uri[]) {
-    await Promise.all(
-      uris.map(async (uri) => {
-        const stat = await workspace.fs.stat(uri);
-        switch (stat.type) {
-          case FileType.File: {
-            const fPath = uri.fsPath;
-            if (this.markedFiles.has(uri.fsPath)) {
-              this.markedFiles.delete(fPath);
-              await getStorage().update(fPath, undefined); //remove from WS storage
-            } else {
-              this.markedFiles.add(fPath);
-              await getStorage().update(fPath, true); // add to WS storage
-            }
-            this._onDidChangeFileDecorations.fire(uri);
-            return;
-          }
-          default:
-            return;
-        }
-      }),
-    );
-    await this.publishMarkedPaths();
-  }
-
-  public async markAllFilesIn(uris: Uri[], reach: FolderReach) {
-    const place = describePlace(uris, reach);
-    const files = await this.findFilesIn(uris, reach);
-    const unmarked = files.filter((file) => !this.markedFiles.has(file.fsPath));
-    if (files.length === 0) {
-      const filesInSubfolders =
-        reach === "shallow" ? await this.findFilesIn(uris, "recursive") : [];
-      window.showInformationMessage(
-        filesInSubfolders.length === 0
-          ? `No files ${place}`
-          : `No files ${place}, only in its subfolders`,
-      );
-      return;
-    }
-    if (unmarked.length === 0) {
-      window.showInformationMessage(`All files ${place} are marked already`);
-      return;
-    }
-    if (unmarked.length < files.length && (await this.holdsFolder(uris))) {
-      const action = "Mark all";
-      const answer = await window.showWarningMessage(
-        `Mark all files ${place}?`,
-        {
-          modal: true,
-          detail: `Unmarked now: ${unmarked.length} of ${describeFileCount(files.length)}. Once all are marked, which ones they were is lost.`,
-        },
-        action,
-      );
-      if (answer !== action) {
-        return;
-      }
-    }
-    await this.markFiles(unmarked);
-    printChannelOutput(`Marked ${describeFileCount(unmarked.length)} ${place}`);
-  }
-
-  public async unmarkAllFilesIn(uris: Uri[], reach: FolderReach) {
-    const place = describePlace(uris, reach);
-    const markedWithin = this.readMarkedPaths().filter((markedPath) =>
-      uris.some((uri) => isPathWithin(markedPath, uri.fsPath)),
-    );
-    const markedDirectly = markedWithin.filter((markedPath) =>
-      uris.some((uri) => isPathDirectlyIn(markedPath, uri.fsPath)),
-    );
-    const markedInSubfolders = markedWithin.length - markedDirectly.length;
-    const askFirst = await this.holdsFolder(uris);
-    const unmark = (markedPaths: string[], detail: string) =>
-      askFirst
-        ? this.unmarkAfterConfirming(markedPaths, place, detail)
-        : this.unmarkAndReport(markedPaths, place);
-    if (reach === "recursive") {
-      await unmark(
-        markedWithin,
-        markedInSubfolders === 0
-          ? `${describeMarkedNow(markedWithin.length)}.`
-          : `${describeMarkedNow(markedWithin.length)}, ${markedInSubfolders} of them in subfolders.`,
-      );
-      return;
-    }
-    if (markedDirectly.length === 0 && markedInSubfolders > 0) {
-      window.showInformationMessage(
-        `No files are marked ${place}, only in its subfolders`,
-      );
-      return;
-    }
-    await unmark(
-      markedDirectly,
-      markedInSubfolders === 0
-        ? `${describeMarkedNow(markedDirectly.length)}.`
-        : `${describeMarkedNow(markedDirectly.length)}. Subfolders keep their ${describeFileCount(markedInSubfolders)} marked.`,
-    );
-  }
-
-  public async unmarkAllFilesInWorkspace() {
-    const marked = this.readMarkedPaths();
-    await this.unmarkAfterConfirming(
-      marked,
-      "in the workspace",
-      `${describeMarkedNow(marked.length)}.`,
-    );
-  }
-
-  //reload marked files by reading the scope file
-  //this clears exising marks
-  public async loadFromScopeFile(reload: boolean = false) {
-    const scopeFileUrisByFolder = this.getFileURIsByFolderForWS("scope", "txt");
-    if (reload) {
-      const confirm = await window.showInformationMessage(
-        "This operation will clear all marked files. Do you want to continue?",
-        "Yes",
-        "No",
-      );
-      if (confirm === "No") {
-        //abort
-        return;
-      }
-      await this.clearMarkedFilesForWS();
-    }
-    for (const wsURI in scopeFileUrisByFolder) {
-      const scopeFileURI = scopeFileUrisByFolder[wsURI];
-      if (existsSync(scopeFileURI)) {
-        this.loadMarkedFiles(scopeFileURI, wsURI); //load marked files from `scope` file in workspace root
-      }
-    }
-  }
-
-  public async configChanged() {
-    this.markedFiles.forEach((markedFile) =>
-      this._onDidChangeFileDecorations.fire(Uri.file(markedFile)),
-    );
-  }
-
-  async loadMarkedFiles(scopeUri: string, projectRootUri: string) {
-    const patterns = (await asyncReadFile(scopeUri)) || [];
-    const ig = ignore().add(patterns.map(p => p.startsWith('./') ? p.slice(2) : p));
-    // find files in all workspace folders, and filter them according to the specified gitignore patterns
-    // https://git-scm.com/docs/gitignore
-    const markedAbsPath = (await workspace.findFiles("**/*"))
-      .map((uri) => path.relative(projectRootUri, uri.fsPath))
-      .filter((relPath) => ig.ignores(relPath))
-      .map((relPath) => Uri.file(path.resolve(projectRootUri, relPath)));
-      printChannelOutput(`Loaded patterns from ${scopeUri}`);
-    this.markOrUnmarkFiles(markedAbsPath);
-  }
-
-  //write marked files to `scope` file in workspace root
-  public async exportMarkedFilesToFile() {
-    printChannelOutput("Exporting marked files to scope file");
-    const fileName = await window.showInputBox({
-      placeHolder: "File name",
-      prompt: "Please enter a name for the exported file",
-      value: "scope",
-    });
-    if (!fileName) {
-      return;
-    }
-    const scopeFileUrisByFolder = this.getFileURIsByFolderForWS(
-      fileName,
-      "txt",
-    );
-    if (!Object.keys(scopeFileUrisByFolder).length) {
-      printChannelOutput("No opened project - aborting");
-      return;
-    }
-    // sort by workspace folders
-    const markedFilesByWS = Array.from(this.markedFiles).reduce<{
-      [key: string]: string[];
-    }>((acc: { [key: string]: string[] }, uri: string) => {
-      const workspaceFolder = workspace.getWorkspaceFolder(Uri.file(uri));
-      if (workspaceFolder) {
-        const relativePath = path.relative(workspaceFolder.uri.fsPath, uri).replace(/\\/g, '/'); //use relative URIs in the scope file - use forward slash even on windows because of globs
-
-        if (!acc[workspaceFolder.uri.fsPath]) {
-          acc[workspaceFolder.uri.fsPath] = [relativePath];
-        } else {
-          acc[workspaceFolder.uri.fsPath].push(relativePath);
-        }
-      }
-      return acc;
-    }, {});
-
-    for (const workspaceUri in markedFilesByWS) {
-      const markedFiles = markedFilesByWS[workspaceUri].join("\n");
-      const path = scopeFileUrisByFolder[workspaceUri];
-
-      try {
-        await await workspace.fs.stat(Uri.file(path));
-        const confirm = await window.showInformationMessage(
-          "This operation will overwrite the existing scope file. Do you want to continue?",
-          "Yes",
-          "No",
-        );
-        if (confirm === "No") {
-          //abort
-          return;
-        }
-      } catch {
-        //no existing file => continue
-      }
-      printChannelOutput(`Exporting marked files to file ${path}`);
-      writeFile(path, markedFiles, { flag: "w" }, (err) => {
-        if (err) {
-          console.error(
-            `markFilesPlus: Failed to write scope file with path ${path}. Err: ${err}`,
-          );
-        }
-      });
-    }
-  }
-
-  public async handleFileRename(oldUri: Uri, newUri: Uri) {
-    if (!this.markedFiles.has(oldUri.fsPath)) {
-      return;
-    }
-    this.markedFiles.delete(oldUri.fsPath);
-    getStorage().update(oldUri.fsPath, undefined);
-    this.markedFiles.add(newUri.fsPath);
-    getStorage().update(newUri.fsPath, true);
-    this._onDidChangeFileDecorations.fire(newUri);
-    await this.publishMarkedPaths();
-  }
-
-  private loadMarkedFilesFromWSStorage(): boolean {
-    if (!getStorage()) {
-      return false;
-    }
-    const markedURIs = getStorage().keys();
-    if (!markedURIs.length) {
-      return false;
-    }
-    printChannelOutput(`Loaded files from workspace storage`);
-    this.markOrUnmarkFiles(markedURIs.map((uri) => Uri.file(uri)));
-    return true;
-  }
-
-  private async unmarkAfterConfirming(
-    markedPaths: string[],
-    place: string,
-    detail: string,
-  ) {
-    if (markedPaths.length === 0) {
-      await this.unmarkAndReport(markedPaths, place);
-      return;
-    }
-    const action = "Unmark all";
-    const answer = await window.showWarningMessage(
-      `Unmark all files ${place}?`,
-      { modal: true, detail },
-      action,
-    );
-    if (answer !== action) {
-      return;
-    }
-    await this.unmarkAndReport(markedPaths, place);
-  }
-
-  private async unmarkAndReport(markedPaths: string[], place: string) {
-    if (markedPaths.length === 0) {
-      window.showInformationMessage(`No files are marked ${place}`);
-      return;
-    }
-    await this.unmarkFiles(markedPaths);
-    printChannelOutput(
-      `Unmarked ${describeFileCount(markedPaths.length)} ${place}`,
-    );
-  }
-
-  private async holdsFolder(uris: Uri[]): Promise<boolean> {
-    const stats = await Promise.all(uris.map((uri) => workspace.fs.stat(uri)));
-    return stats.some(({ type }) => (type & FileType.Directory) !== 0);
-  }
-
-  private async publishMarkedPaths() {
-    await commands.executeCommand(
-      "setContext",
-      markedPathsContextKey,
-      Object.fromEntries(
-        Array.from(this.markedFiles, (markedPath) => [markedPath, true]),
-      ),
-    );
-  }
-
-  private async findFilesIn(uris: Uri[], reach: FolderReach): Promise<Uri[]> {
-    const found = await Promise.all(
-      uris.map(async (uri) => {
-        const { type } = await workspace.fs.stat(uri);
-        return (type & FileType.Directory) === 0
-          ? [uri]
-          : workspace.findFiles(
-              new RelativePattern(uri, folderReachPatterns[reach]),
-            );
-      }),
-    );
-    const filesByPath = new Map<string, Uri>();
-    for (const file of found.flat()) {
-      filesByPath.set(file.fsPath, file);
-    }
-    return Array.from(filesByPath.values());
-  }
-
-  private readMarkedPaths(): string[] {
-    return Array.from(new Set([...this.markedFiles, ...getStorage().keys()]));
-  }
-
-  private async markFiles(uris: Uri[]) {
-    for (const uri of uris) {
-      this.markedFiles.add(uri.fsPath);
-    }
-    await Promise.all(uris.map((uri) => getStorage().update(uri.fsPath, true)));
-    this._onDidChangeFileDecorations.fire(uris);
-    await this.publishMarkedPaths();
-  }
-
-  private async unmarkFiles(markedPaths: string[]) {
-    for (const markedPath of markedPaths) {
-      this.markedFiles.delete(markedPath);
-    }
-    await Promise.all(
-      markedPaths.map((markedPath) =>
-        getStorage().update(markedPath, undefined),
-      ),
-    );
-    this._onDidChangeFileDecorations.fire(
-      markedPaths.map((markedPath) => Uri.file(markedPath)),
-    );
-    await this.publishMarkedPaths();
-  }
-
-  private async clearMarkedFilesForWS() {
-    this.markedFiles.forEach((markedFile) => {
-      this.markedFiles.delete(markedFile);
-      getStorage().update(markedFile, undefined);
-      this._onDidChangeFileDecorations.fire(Uri.file(markedFile));
-    });
-    await this.publishMarkedPaths();
-  }
-
-  /**
-   * @param fileName: name of the file
-   * @returns an array of URIs for files with name `fileName` for each folder in the workspace
-   */
-  private getFileURIsByFolderForWS(fileName: string, extension: string) {
-    const scopeFilesByProjectRootsURIs: { [scopeUri: string]: string } = {};
-    //iterate over all opened workspace folders
-    const rootFolders = workspace.workspaceFolders?.map(
-      (folder) => folder.uri.fsPath,
-    );
-    if (!rootFolders) {
-      return {};
-    }
-    for (const rf of rootFolders) {
-      const scopeFilePath = path.join(rf, fileName.concat(".", extension));
-      scopeFilesByProjectRootsURIs[rf] = scopeFilePath;
-    }
-    return scopeFilesByProjectRootsURIs;
+    return createMarkDecoration()
   }
 }
 
-function describePlace(uris: Uri[], reach: FolderReach): string {
-  const selection = describeSelection(uris);
-  return reach === "shallow" ? selection : `${selection} and its subfolders`;
-}
-
-function describeSelection(uris: Uri[]): string {
-  if (uris.length !== 1) {
-    return "in the selection";
-  }
-  const { fsPath } = uris[0];
-  return `in ${path.basename(fsPath) || fsPath}`;
-}
-
-function describeFileCount(count: number): string {
-  return `${count} ${count === 1 ? "file" : "files"}`;
-}
-
-function describeMarkedNow(count: number): string {
-  return `Marked now: ${describeFileCount(count)}`;
-}
-
-function isPathDirectlyIn(filePath: string, folderPath: string): boolean {
-  return filePath === folderPath || path.dirname(filePath) === folderPath;
-}
-
-function isPathWithin(filePath: string, folderPath: string): boolean {
-  const folderPrefix = folderPath.endsWith(path.sep)
-    ? folderPath
-    : folderPath + path.sep;
-  return filePath === folderPath || filePath.startsWith(folderPrefix);
-}
+export { MarkDecorationProvider }
