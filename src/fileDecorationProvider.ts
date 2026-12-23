@@ -3,6 +3,7 @@ import { existsSync, writeFile } from "fs";
 import ignore from "ignore";
 import {
   CancellationToken,
+  commands,
   Event,
   EventEmitter,
   FileDecoration,
@@ -21,11 +22,13 @@ export const configurationSection = "markFilesPlus";
 
 export const markedFileColorId = `${configurationSection}.markedFileColor`;
 
-export type FolderReach = "ownFiles" | "subfoldersIncluded";
+export const markedPathsContextKey = `${configurationSection}.markedPaths`;
+
+export type FolderReach = "shallow" | "recursive";
 
 const folderReachPatterns: Readonly<Record<FolderReach, string>> = {
-  ownFiles: "*",
-  subfoldersIncluded: "**/*",
+  shallow: "*",
+  recursive: "**/*",
 };
 
 export class DecorationProvider implements FileDecorationProvider {
@@ -89,6 +92,7 @@ export class DecorationProvider implements FileDecorationProvider {
         }
       }),
     );
+    await this.publishMarkedPaths();
   }
 
   public async markAllFilesIn(uris: Uri[], reach: FolderReach) {
@@ -97,9 +101,7 @@ export class DecorationProvider implements FileDecorationProvider {
     const unmarked = files.filter((file) => !this.markedFiles.has(file.fsPath));
     if (files.length === 0) {
       const filesInSubfolders =
-        reach === "ownFiles"
-          ? await this.findFilesIn(uris, "subfoldersIncluded")
-          : [];
+        reach === "shallow" ? await this.findFilesIn(uris, "recursive") : [];
       window.showInformationMessage(
         filesInSubfolders.length === 0
           ? `No files ${place}`
@@ -111,7 +113,7 @@ export class DecorationProvider implements FileDecorationProvider {
       window.showInformationMessage(`All files ${place} are marked already`);
       return;
     }
-    if (unmarked.length < files.length) {
+    if (unmarked.length < files.length && (await this.holdsFolder(uris))) {
       const action = "Mark all";
       const answer = await window.showWarningMessage(
         `Mark all files ${place}?`,
@@ -138,10 +140,14 @@ export class DecorationProvider implements FileDecorationProvider {
       uris.some((uri) => isPathDirectlyIn(markedPath, uri.fsPath)),
     );
     const markedInSubfolders = markedWithin.length - markedDirectly.length;
-    if (reach === "subfoldersIncluded") {
-      await this.unmarkAfterConfirming(
+    const askFirst = await this.holdsFolder(uris);
+    const unmark = (markedPaths: string[], detail: string) =>
+      askFirst
+        ? this.unmarkAfterConfirming(markedPaths, place, detail)
+        : this.unmarkAndReport(markedPaths, place);
+    if (reach === "recursive") {
+      await unmark(
         markedWithin,
-        place,
         markedInSubfolders === 0
           ? `${describeMarkedNow(markedWithin.length)}.`
           : `${describeMarkedNow(markedWithin.length)}, ${markedInSubfolders} of them in subfolders.`,
@@ -154,9 +160,8 @@ export class DecorationProvider implements FileDecorationProvider {
       );
       return;
     }
-    await this.unmarkAfterConfirming(
+    await unmark(
       markedDirectly,
-      place,
       markedInSubfolders === 0
         ? `${describeMarkedNow(markedDirectly.length)}.`
         : `${describeMarkedNow(markedDirectly.length)}. Subfolders keep their ${describeFileCount(markedInSubfolders)} marked.`,
@@ -186,7 +191,7 @@ export class DecorationProvider implements FileDecorationProvider {
         //abort
         return;
       }
-      this.clearMarkedFilesForWS();
+      await this.clearMarkedFilesForWS();
     }
     for (const wsURI in scopeFileUrisByFolder) {
       const scopeFileURI = scopeFileUrisByFolder[wsURI];
@@ -280,7 +285,7 @@ export class DecorationProvider implements FileDecorationProvider {
     }
   }
 
-  public handleFileRename(oldUri: Uri, newUri: Uri) {
+  public async handleFileRename(oldUri: Uri, newUri: Uri) {
     if (!this.markedFiles.has(oldUri.fsPath)) {
       return;
     }
@@ -289,6 +294,7 @@ export class DecorationProvider implements FileDecorationProvider {
     this.markedFiles.add(newUri.fsPath);
     getStorage().update(newUri.fsPath, true);
     this._onDidChangeFileDecorations.fire(newUri);
+    await this.publishMarkedPaths();
   }
 
   private loadMarkedFilesFromWSStorage(): boolean {
@@ -310,7 +316,7 @@ export class DecorationProvider implements FileDecorationProvider {
     detail: string,
   ) {
     if (markedPaths.length === 0) {
-      window.showInformationMessage(`No files are marked ${place}`);
+      await this.unmarkAndReport(markedPaths, place);
       return;
     }
     const action = "Unmark all";
@@ -322,9 +328,32 @@ export class DecorationProvider implements FileDecorationProvider {
     if (answer !== action) {
       return;
     }
+    await this.unmarkAndReport(markedPaths, place);
+  }
+
+  private async unmarkAndReport(markedPaths: string[], place: string) {
+    if (markedPaths.length === 0) {
+      window.showInformationMessage(`No files are marked ${place}`);
+      return;
+    }
     await this.unmarkFiles(markedPaths);
     printChannelOutput(
       `Unmarked ${describeFileCount(markedPaths.length)} ${place}`,
+    );
+  }
+
+  private async holdsFolder(uris: Uri[]): Promise<boolean> {
+    const stats = await Promise.all(uris.map((uri) => workspace.fs.stat(uri)));
+    return stats.some(({ type }) => (type & FileType.Directory) !== 0);
+  }
+
+  private async publishMarkedPaths() {
+    await commands.executeCommand(
+      "setContext",
+      markedPathsContextKey,
+      Object.fromEntries(
+        Array.from(this.markedFiles, (markedPath) => [markedPath, true]),
+      ),
     );
   }
 
@@ -356,6 +385,7 @@ export class DecorationProvider implements FileDecorationProvider {
     }
     await Promise.all(uris.map((uri) => getStorage().update(uri.fsPath, true)));
     this._onDidChangeFileDecorations.fire(uris);
+    await this.publishMarkedPaths();
   }
 
   private async unmarkFiles(markedPaths: string[]) {
@@ -370,14 +400,16 @@ export class DecorationProvider implements FileDecorationProvider {
     this._onDidChangeFileDecorations.fire(
       markedPaths.map((markedPath) => Uri.file(markedPath)),
     );
+    await this.publishMarkedPaths();
   }
 
-  private clearMarkedFilesForWS() {
+  private async clearMarkedFilesForWS() {
     this.markedFiles.forEach((markedFile) => {
       this.markedFiles.delete(markedFile);
       getStorage().update(markedFile, undefined);
       this._onDidChangeFileDecorations.fire(Uri.file(markedFile));
     });
+    await this.publishMarkedPaths();
   }
 
   /**
@@ -403,7 +435,7 @@ export class DecorationProvider implements FileDecorationProvider {
 
 function describePlace(uris: Uri[], reach: FolderReach): string {
   const selection = describeSelection(uris);
-  return reach === "ownFiles" ? selection : `${selection} and its subfolders`;
+  return reach === "shallow" ? selection : `${selection} and its subfolders`;
 }
 
 function describeSelection(uris: Uri[]): string {

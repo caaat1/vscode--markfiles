@@ -21,10 +21,6 @@
   "contributes": {
     "commands": [
       {
-        "command": "markFilesPlus.markUnmarkSelectedFile",
-        "title": "Mark/Unmark selected file(s)"
-      },
-      {
         "command": "markFilesPlus.markUnmarkActiveFile",
         "title": "Mark/Unmark current file"
       },
@@ -37,20 +33,44 @@
         "title": "Export marked files to a file"
       },
       {
+        "command": "markFilesPlus.markFile",
+        "title": "Mark file"
+      },
+      {
+        "command": "markFilesPlus.unmarkFile",
+        "title": "Unmark file"
+      },
+      {
         "command": "markFilesPlus.markAllFilesInFolder",
         "title": "Mark all files in the folder"
       },
       {
-        "command": "markFilesPlus.markAllFilesInFolderAndSubfolders",
-        "title": "Mark all files in the folder and subfolders"
+        "command": "markFilesPlus.markAllFilesInFolderRecursively",
+        "title": "Mark all files in the folder recursively"
       },
       {
         "command": "markFilesPlus.unmarkAllFilesInFolder",
         "title": "Unmark all files in the folder"
       },
       {
-        "command": "markFilesPlus.unmarkAllFilesInFolderAndSubfolders",
-        "title": "Unmark all files in the folder and subfolders"
+        "command": "markFilesPlus.unmarkAllFilesInFolderRecursively",
+        "title": "Unmark all files in the folder recursively"
+      },
+      {
+        "command": "markFilesPlus.markSelectedItems",
+        "title": "Mark selected items"
+      },
+      {
+        "command": "markFilesPlus.markSelectedItemsRecursively",
+        "title": "Mark selected items recursively"
+      },
+      {
+        "command": "markFilesPlus.unmarkSelectedItems",
+        "title": "Unmark selected items"
+      },
+      {
+        "command": "markFilesPlus.unmarkSelectedItemsRecursively",
+        "title": "Unmark selected items recursively"
       },
       {
         "command": "markFilesPlus.unmarkAllFilesInWorkspace",
@@ -60,7 +80,11 @@
     "menus": {
       "commandPalette": [
         {
-          "command": "markFilesPlus.markUnmarkSelectedFile",
+          "command": "markFilesPlus.markFile",
+          "when": "false"
+        },
+        {
+          "command": "markFilesPlus.unmarkFile",
           "when": "false"
         },
         {
@@ -68,7 +92,7 @@
           "when": "false"
         },
         {
-          "command": "markFilesPlus.markAllFilesInFolderAndSubfolders",
+          "command": "markFilesPlus.markAllFilesInFolderRecursively",
           "when": "false"
         },
         {
@@ -76,35 +100,76 @@
           "when": "false"
         },
         {
-          "command": "markFilesPlus.unmarkAllFilesInFolderAndSubfolders",
+          "command": "markFilesPlus.unmarkAllFilesInFolderRecursively",
+          "when": "false"
+        },
+        {
+          "command": "markFilesPlus.markSelectedItems",
+          "when": "false"
+        },
+        {
+          "command": "markFilesPlus.markSelectedItemsRecursively",
+          "when": "false"
+        },
+        {
+          "command": "markFilesPlus.unmarkSelectedItems",
+          "when": "false"
+        },
+        {
+          "command": "markFilesPlus.unmarkSelectedItemsRecursively",
           "when": "false"
         }
       ],
       "explorer/context": [
         {
-          "command": "markFilesPlus.markUnmarkSelectedFile",
+          "command": "markFilesPlus.markFile",
           "group": "Mark/Unmark file@1",
-          "when": "!explorerResourceIsFolder"
+          "when": "!listMultiSelection && !explorerResourceIsFolder && resourcePath not in markFilesPlus.markedPaths"
+        },
+        {
+          "command": "markFilesPlus.unmarkFile",
+          "group": "Mark/Unmark file@2",
+          "when": "!listMultiSelection && !explorerResourceIsFolder && resourcePath in markFilesPlus.markedPaths"
         },
         {
           "command": "markFilesPlus.markAllFilesInFolder",
-          "group": "Mark/Unmark file@2",
-          "when": "explorerResourceIsFolder"
+          "group": "Mark/Unmark file@3",
+          "when": "!listMultiSelection && explorerResourceIsFolder"
         },
         {
-          "command": "markFilesPlus.markAllFilesInFolderAndSubfolders",
-          "group": "Mark/Unmark file@3",
-          "when": "explorerResourceIsFolder"
+          "command": "markFilesPlus.markAllFilesInFolderRecursively",
+          "group": "Mark/Unmark file@4",
+          "when": "!listMultiSelection && explorerResourceIsFolder"
         },
         {
           "command": "markFilesPlus.unmarkAllFilesInFolder",
-          "group": "Mark/Unmark file@4",
-          "when": "explorerResourceIsFolder"
+          "group": "Mark/Unmark file@5",
+          "when": "!listMultiSelection && explorerResourceIsFolder"
         },
         {
-          "command": "markFilesPlus.unmarkAllFilesInFolderAndSubfolders",
-          "group": "Mark/Unmark file@5",
-          "when": "explorerResourceIsFolder"
+          "command": "markFilesPlus.unmarkAllFilesInFolderRecursively",
+          "group": "Mark/Unmark file@6",
+          "when": "!listMultiSelection && explorerResourceIsFolder"
+        },
+        {
+          "command": "markFilesPlus.markSelectedItems",
+          "group": "Mark/Unmark file@7",
+          "when": "listMultiSelection"
+        },
+        {
+          "command": "markFilesPlus.markSelectedItemsRecursively",
+          "group": "Mark/Unmark file@8",
+          "when": "listMultiSelection"
+        },
+        {
+          "command": "markFilesPlus.unmarkSelectedItems",
+          "group": "Mark/Unmark file@9",
+          "when": "listMultiSelection"
+        },
+        {
+          "command": "markFilesPlus.unmarkSelectedItemsRecursively",
+          "group": "Mark/Unmark file@10",
+          "when": "listMultiSelection"
         }
       ],
       "editor/title/context": [

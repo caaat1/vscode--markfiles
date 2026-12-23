@@ -78,11 +78,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The folder commands read `Mark all files in the folder`, `Mark all files in the folder and subfolders`, `Unmark all files in the folder` and `Unmark all files in the folder and subfolders`.
-- `Mark/Unmark selected file(s)` shows only on files, and leaves folders in a selection as they are; the folder commands handle folders.
+- The explorer's context menu offers only what fits the item right-clicked:
+  - a file: `Mark file`, or `Unmark file` once it is marked;
+  - a folder: `Mark all files in the folder`, `Mark all files in the folder recursively`, `Unmark all files in the folder` and `Unmark all files in the folder recursively`;
+  - one of several selected items: `Mark selected items`, `Mark selected items recursively`, `Unmark selected items` and `Unmark selected items recursively`, for each selected file and each selected folder's own files, or recursively every file under each selected folder. They ask first only when a folder is selected, as the marks of files picked one by one are in sight.
+- The folder commands that reach into subfolders have the IDs `markFilesPlus.markAllFilesInFolderRecursively` and `markFilesPlus.unmarkAllFilesInFolderRecursively`, in place of `…AndSubfolders`. Keybindings to the old IDs need the new ones.
+
+### Removed
+
+- `Mark/Unmark selected file(s)` (`markFilesPlus.markUnmarkSelectedFile`), which the commands above replace. On a folder it failed with an ENOENT error on Windows, as it built each file's path from the folder's address (`file:///d%3A/…`) in place of its path.
 
 ### Fixed
 
-- `Mark/Unmark selected file(s)` on a folder failed with an ENOENT error on Windows, as it built each file's path from the folder's address (`file:///d%3A/…`) in place of its path.
 - `Mark/Unmark current file` in an editor tab's context menu acts on that tab's file, not on the active editor's.
-- `Mark/Unmark selected file(s)` no longer shows in the command palette, where it had no selection to act on.

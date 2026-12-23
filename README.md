@@ -13,9 +13,14 @@
 The extension allows you to mark/unmark files by:
 
 - Providing a `scope.txt` file in the workspace root folder. The file contains a list of patterns for files to include in the scope. The patterns are written using the [.gitignore format](https://git-scm.com/docs/gitignore#_pattern_format), e.g., `**.sol` to include all Solidity files in all directories.
-- Selecting one or more files in the explorer and clicking on `Mark/Unmark selected file(s)` from the context menu. Folders in the selection are left as they are: the folder commands below handle them.
+- Right clicking in the explorer, whose context menu offers what fits the item:
+  - on a file, `Mark file`, or `Unmark file` once it is marked;
+  - on a folder, `Mark all files in the folder` or `Unmark all files in the folder`, for the files the explorer shows directly in it, or `Mark all files in the folder recursively` or `Unmark all files in the folder recursively`, for every file under it;
+  - on one of several selected items, `Mark selected items` or `Unmark selected items`, for each selected file and each selected folder's own files, or `Mark selected items recursively` or `Unmark selected items recursively`, for each selected file and every file under each selected folder.
+
+  When a folder is among the items, a confirmation is asked whenever existing marks would be lost.
+
 - Right clicking on an editor tab and selecting `Mark/Unmark current file` from the context menu, for that tab's file.
-- Right clicking on a folder in the explorer and selecting `Mark all files in the folder` or `Unmark all files in the folder`, for the files the explorer shows directly in it (or in each selected folder), or `Mark all files in the folder and subfolders` or `Unmark all files in the folder and subfolders`, for every file under it. A confirmation is asked whenever existing marks would be lost.
 - Running `Unmark all files in the workspace` from the command palette.
 
 Note that the marked files are stored in the workspace local storage. In case of mulit-root workspaces, if you don't save the workspace, the marks will be discarded if the workspace is closed. You can also export the marked files to a file on disk by invoking the `Export maked files to a file` command. For multi-root workspaces, marked files will be exported to individual files located at the root of each opened foler. Marked files exported to disk can be re-imported by naming the export file as `scope.txt`, and using the import feature.

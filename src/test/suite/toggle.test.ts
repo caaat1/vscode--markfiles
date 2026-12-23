@@ -3,18 +3,12 @@ import * as path from "path";
 import * as vscode from "vscode";
 import { extension } from "../utils";
 
-suite("Mark/Unmark selected file(s) and Mark/Unmark current file", () => {
+suite("Mark/Unmark current file", () => {
   const { showInformationMessage, showWarningMessage } = vscode.window;
   let root: vscode.Uri;
   let storage: vscode.Memento;
 
   const uriOf = (file: string) => vscode.Uri.joinPath(root, file);
-  const toggleSelected = (...items: string[]) =>
-    vscode.commands.executeCommand(
-      "markFilesPlus.markUnmarkSelectedFile",
-      uriOf(items[0]),
-      items.map(uriOf),
-    );
   const toggleCurrent = (...tabFile: vscode.Uri[]) =>
     vscode.commands.executeCommand(
       "markFilesPlus.markUnmarkActiveFile",
@@ -53,20 +47,6 @@ suite("Mark/Unmark selected file(s) and Mark/Unmark current file", () => {
       showInformationMessage,
       showWarningMessage,
     });
-  });
-
-  test("Mark/Unmark selected file(s) flips the selected files and leaves selected folders alone", async () => {
-    await toggleSelected("src/a.txt", "other");
-    assert.deepStrictEqual(readMarks(), ["src/a.txt"]);
-    await toggleSelected("src/a.txt", "other");
-    assert.deepStrictEqual(readMarks(), []);
-  });
-
-  test("Mark/Unmark selected file(s) without a selection changes nothing", async () => {
-    await vscode.commands.executeCommand(
-      "markFilesPlus.markUnmarkSelectedFile",
-    );
-    assert.deepStrictEqual(readMarks(), []);
   });
 
   test("Mark/Unmark current file flips the file of the tab it is given, not the active editor's", async () => {
