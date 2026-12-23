@@ -17,6 +17,13 @@ import {
 import { getStorage, printChannelOutput } from "./extension";
 import { asyncReadFile } from "./utils";
 
+export type FolderReach = "ownFiles" | "subfoldersIncluded";
+
+const folderReachPatterns: Readonly<Record<FolderReach, string>> = {
+  ownFiles: "*",
+  subfoldersIncluded: "**/*",
+};
+
 export class DecorationProvider implements FileDecorationProvider {
   private readonly _onDidChangeFileDecorations: EventEmitter<Uri | Uri[]> =
     new EventEmitter<Uri | Uri[]>();
@@ -85,12 +92,20 @@ export class DecorationProvider implements FileDecorationProvider {
     });
   }
 
-  public async markAllFilesIn(uris: Uri[]) {
-    const place = describePlace(uris);
-    const files = await this.findFilesIn(uris);
+  public async markAllFilesIn(uris: Uri[], reach: FolderReach) {
+    const place = describePlace(uris, reach);
+    const files = await this.findFilesIn(uris, reach);
     const unmarked = files.filter((file) => !this.markedFiles.has(file.fsPath));
     if (files.length === 0) {
-      window.showInformationMessage(`No files ${place}`);
+      const filesInSubfolders =
+        reach === "ownFiles"
+          ? await this.findFilesIn(uris, "subfoldersIncluded")
+          : [];
+      window.showInformationMessage(
+        filesInSubfolders.length === 0
+          ? `No files ${place}`
+          : `No files ${place}, only in its subfolders`,
+      );
       return;
     }
     if (unmarked.length === 0) {
@@ -115,17 +130,46 @@ export class DecorationProvider implements FileDecorationProvider {
     printChannelOutput(`Marked ${describeFileCount(unmarked.length)} ${place}`);
   }
 
-  public async unmarkAllFilesIn(uris: Uri[]) {
-    const marked = this.readMarkedPaths().filter((markedPath) =>
+  public async unmarkAllFilesIn(uris: Uri[], reach: FolderReach) {
+    const place = describePlace(uris, reach);
+    const markedWithin = this.readMarkedPaths().filter((markedPath) =>
       uris.some((uri) => isPathWithin(markedPath, uri.fsPath)),
     );
-    await this.unmarkAfterConfirming(marked, describePlace(uris));
+    const markedDirectly = markedWithin.filter((markedPath) =>
+      uris.some((uri) => isPathDirectlyIn(markedPath, uri.fsPath)),
+    );
+    const markedInSubfolders = markedWithin.length - markedDirectly.length;
+    if (reach === "subfoldersIncluded") {
+      await this.unmarkAfterConfirming(
+        markedWithin,
+        place,
+        markedInSubfolders === 0
+          ? `${describeMarkedNow(markedWithin.length)}.`
+          : `${describeMarkedNow(markedWithin.length)}, ${markedInSubfolders} of them in subfolders.`,
+      );
+      return;
+    }
+    if (markedDirectly.length === 0 && markedInSubfolders > 0) {
+      window.showInformationMessage(
+        `No files are marked ${place}, only in its subfolders`,
+      );
+      return;
+    }
+    await this.unmarkAfterConfirming(
+      markedDirectly,
+      place,
+      markedInSubfolders === 0
+        ? `${describeMarkedNow(markedDirectly.length)}.`
+        : `${describeMarkedNow(markedDirectly.length)}. Subfolders keep their ${describeFileCount(markedInSubfolders)} marked.`,
+    );
   }
 
   public async unmarkAllFilesInWorkspace() {
+    const marked = this.readMarkedPaths();
     await this.unmarkAfterConfirming(
-      this.readMarkedPaths(),
+      marked,
       "in the workspace",
+      `${describeMarkedNow(marked.length)}.`,
     );
   }
 
@@ -261,7 +305,11 @@ export class DecorationProvider implements FileDecorationProvider {
     return true;
   }
 
-  private async unmarkAfterConfirming(markedPaths: string[], place: string) {
+  private async unmarkAfterConfirming(
+    markedPaths: string[],
+    place: string,
+    detail: string,
+  ) {
     if (markedPaths.length === 0) {
       window.showInformationMessage(`No files are marked ${place}`);
       return;
@@ -269,10 +317,7 @@ export class DecorationProvider implements FileDecorationProvider {
     const action = "Unmark all";
     const answer = await window.showWarningMessage(
       `Unmark all files ${place}?`,
-      {
-        modal: true,
-        detail: `Marked now: ${describeFileCount(markedPaths.length)}.`,
-      },
+      { modal: true, detail },
       action,
     );
     if (answer !== action) {
@@ -284,13 +329,15 @@ export class DecorationProvider implements FileDecorationProvider {
     );
   }
 
-  private async findFilesIn(uris: Uri[]): Promise<Uri[]> {
+  private async findFilesIn(uris: Uri[], reach: FolderReach): Promise<Uri[]> {
     const found = await Promise.all(
       uris.map(async (uri) => {
         const { type } = await workspace.fs.stat(uri);
         return (type & FileType.Directory) === 0
           ? [uri]
-          : workspace.findFiles(new RelativePattern(uri, "**/*"));
+          : workspace.findFiles(
+              new RelativePattern(uri, folderReachPatterns[reach]),
+            );
       }),
     );
     const filesByPath = new Map<string, Uri>();
@@ -355,7 +402,12 @@ export class DecorationProvider implements FileDecorationProvider {
   }
 }
 
-function describePlace(uris: Uri[]): string {
+function describePlace(uris: Uri[], reach: FolderReach): string {
+  const selection = describeSelection(uris);
+  return reach === "ownFiles" ? selection : `${selection} and its subfolders`;
+}
+
+function describeSelection(uris: Uri[]): string {
   if (uris.length !== 1) {
     return "in the selection";
   }
@@ -365,6 +417,14 @@ function describePlace(uris: Uri[]): string {
 
 function describeFileCount(count: number): string {
   return `${count} ${count === 1 ? "file" : "files"}`;
+}
+
+function describeMarkedNow(count: number): string {
+  return `Marked now: ${describeFileCount(count)}`;
+}
+
+function isPathDirectlyIn(filePath: string, folderPath: string): boolean {
+  return filePath === folderPath || path.dirname(filePath) === folderPath;
 }
 
 function isPathWithin(filePath: string, folderPath: string): boolean {

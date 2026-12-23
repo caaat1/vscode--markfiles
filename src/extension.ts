@@ -59,6 +59,18 @@ export function activate(context: vscode.ExtensionContext) {
       (clickedFile?: vscode.Uri, selectedFiles?: vscode.Uri[]) =>
         provider.markAllFilesIn(
           readExplorerSelection(clickedFile, selectedFiles),
+          "ownFiles",
+        ),
+    ),
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand(
+      "markfiles.markAllFilesInFolderAndSubfolders",
+      (clickedFile?: vscode.Uri, selectedFiles?: vscode.Uri[]) =>
+        provider.markAllFilesIn(
+          readExplorerSelection(clickedFile, selectedFiles),
+          "subfoldersIncluded",
         ),
     ),
   );
@@ -69,6 +81,18 @@ export function activate(context: vscode.ExtensionContext) {
       (clickedFile?: vscode.Uri, selectedFiles?: vscode.Uri[]) =>
         provider.unmarkAllFilesIn(
           readExplorerSelection(clickedFile, selectedFiles),
+          "ownFiles",
+        ),
+    ),
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand(
+      "markfiles.unmarkAllFilesInFolderAndSubfolders",
+      (clickedFile?: vscode.Uri, selectedFiles?: vscode.Uri[]) =>
+        provider.unmarkAllFilesIn(
+          readExplorerSelection(clickedFile, selectedFiles),
+          "subfoldersIncluded",
         ),
     ),
   );

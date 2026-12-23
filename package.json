@@ -41,8 +41,16 @@
         "title": "Mark all files"
       },
       {
+        "command": "markfiles.markAllFilesInFolderAndSubfolders",
+        "title": "Mark all files, subfolders included"
+      },
+      {
         "command": "markfiles.unmarkAllFilesInFolder",
         "title": "Unmark all files"
+      },
+      {
+        "command": "markfiles.unmarkAllFilesInFolderAndSubfolders",
+        "title": "Unmark all files, subfolders included"
       },
       {
         "command": "markfiles.unmarkAllFilesInWorkspace",
@@ -56,23 +64,41 @@
           "when": "false"
         },
         {
+          "command": "markfiles.markAllFilesInFolderAndSubfolders",
+          "when": "false"
+        },
+        {
           "command": "markfiles.unmarkAllFilesInFolder",
+          "when": "false"
+        },
+        {
+          "command": "markfiles.unmarkAllFilesInFolderAndSubfolders",
           "when": "false"
         }
       ],
       "explorer/context": [
         {
           "command": "markfiles.markUnmarkSelectedFile",
-          "group": "Mark/Unmark file"
+          "group": "Mark/Unmark file@1"
         },
         {
           "command": "markfiles.markAllFilesInFolder",
-          "group": "Mark/Unmark file",
+          "group": "Mark/Unmark file@2",
+          "when": "explorerResourceIsFolder"
+        },
+        {
+          "command": "markfiles.markAllFilesInFolderAndSubfolders",
+          "group": "Mark/Unmark file@3",
           "when": "explorerResourceIsFolder"
         },
         {
           "command": "markfiles.unmarkAllFilesInFolder",
-          "group": "Mark/Unmark file",
+          "group": "Mark/Unmark file@4",
+          "when": "explorerResourceIsFolder"
+        },
+        {
+          "command": "markfiles.unmarkAllFilesInFolderAndSubfolders",
+          "group": "Mark/Unmark file@5",
           "when": "explorerResourceIsFolder"
         }
       ],
