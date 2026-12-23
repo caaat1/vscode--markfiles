@@ -38,19 +38,19 @@
       },
       {
         "command": "markfiles.markAllFilesInFolder",
-        "title": "Mark all files"
+        "title": "Mark all files in the folder"
       },
       {
         "command": "markfiles.markAllFilesInFolderAndSubfolders",
-        "title": "Mark all files, subfolders included"
+        "title": "Mark all files in the folder and subfolders"
       },
       {
         "command": "markfiles.unmarkAllFilesInFolder",
-        "title": "Unmark all files"
+        "title": "Unmark all files in the folder"
       },
       {
         "command": "markfiles.unmarkAllFilesInFolderAndSubfolders",
-        "title": "Unmark all files, subfolders included"
+        "title": "Unmark all files in the folder and subfolders"
       },
       {
         "command": "markfiles.unmarkAllFilesInWorkspace",
