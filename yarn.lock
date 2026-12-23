@@ -158,9 +158,9 @@
     "@eslint/core" "^1.2.1"
     levn "^0.4.1"
 
-"@fibber/eslint-config-taut@github:caaat1/eslint--config--taut#v0.1.14":
-  version "0.1.14"
-  resolved "https://codeload.github.com/caaat1/eslint--config--taut/tar.gz/14b6324a4073d58a092da9875d910641a67178d1"
+"@fibber/eslint-config-taut@github:caaat1/eslint--config--taut#v0.1.15":
+  version "0.1.15"
+  resolved "https://codeload.github.com/caaat1/eslint--config--taut/tar.gz/68268f4bf4e0da519c0ff303d693b9bc2ba7005e"
   dependencies:
     "@eslint-community/eslint-plugin-eslint-comments" "4.8.1"
     "@eslint/json" "2.1.1"
