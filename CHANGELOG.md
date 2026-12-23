@@ -73,3 +73,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Mark all files, subfolders included` and `Unmark all files, subfolders included` in a folder's context menu, acting on every file under the folder.
 - The confirmations say how far they reach. Unmarking a folder's own files says how many marks its subfolders keep; unmarking with subfolders included says how many of the marks are in subfolders.
 - When a folder has files, or marks, only in its subfolders, `Mark all files` and `Unmark all files` say so.
+
+## [2.2.0] - 2026-12-23
+
+### Changed
+
+- The explorer's context menu offers only what fits the item right-clicked:
+  - a file: `Mark file`, or `Unmark file` once it is marked;
+  - a folder: `Mark all files in the folder`, `Mark all files in the folder recursively`, `Unmark all files in the folder` and `Unmark all files in the folder recursively`;
+  - one of several selected items: `Mark selected items`, `Mark selected items recursively`, `Unmark selected items` and `Unmark selected items recursively`, for each selected file and each selected folder's own files, or recursively every file under each selected folder. They ask first only when a folder is selected, as the marks of files picked one by one are in sight.
+- The folder commands that reach into subfolders have the IDs `markFilesPlus.markAllFilesInFolderRecursively` and `markFilesPlus.unmarkAllFilesInFolderRecursively`, in place of `…AndSubfolders`. Keybindings to the old IDs need the new ones.
+
+### Removed
+
+- `Mark/Unmark selected file(s)` (`markFilesPlus.markUnmarkSelectedFile`), which the commands above replace. On a folder it failed with an ENOENT error on Windows, as it built each file's path from the folder's address (`file:///d%3A/…`) in place of its path.
+
+### Fixed
+
+- `Mark/Unmark current file` in an editor tab's context menu acts on that tab's file, not on the active editor's.

@@ -2,7 +2,10 @@ import * as vscode from "vscode";
 import {
   configurationSection,
   DecorationProvider,
+  FolderReach,
 } from "./fileDecorationProvider";
+
+type ExplorerCommandRun = (uris: vscode.Uri[]) => Promise<void>;
 
 let provider: DecorationProvider;
 let outputChannel: vscode.OutputChannel;
@@ -29,10 +32,13 @@ export function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
     vscode.commands.registerCommand(
       "markFilesPlus.markUnmarkActiveFile",
-      async () => {
-        const uri = vscode.window.activeTextEditor?.document.uri;
+      async (tabFile?: unknown) => {
+        const uri =
+          tabFile instanceof vscode.Uri
+            ? tabFile
+            : vscode.window.activeTextEditor?.document.uri;
         if (uri) {
-          provider.markOrUnmarkFiles([uri]);
+          await provider.markOrUnmarkFiles([uri]);
         }
       },
     ),
@@ -47,58 +53,35 @@ export function activate(context: vscode.ExtensionContext) {
     ),
   );
 
-  context.subscriptions.push(
-    vscode.commands.registerCommand(
-      "markFilesPlus.markUnmarkSelectedFile",
-      async (clickedFile: vscode.Uri, selectedFiles: vscode.Uri[]) => {
-        provider.markOrUnmarkFiles(selectedFiles);
-      },
-    ),
-  );
-
-  context.subscriptions.push(
-    vscode.commands.registerCommand(
-      "markFilesPlus.markAllFilesInFolder",
-      (clickedFile?: vscode.Uri, selectedFiles?: vscode.Uri[]) =>
-        provider.markAllFilesIn(
-          readExplorerSelection(clickedFile, selectedFiles),
-          "ownFiles",
-        ),
-    ),
-  );
-
-  context.subscriptions.push(
-    vscode.commands.registerCommand(
-      "markFilesPlus.markAllFilesInFolderAndSubfolders",
-      (clickedFile?: vscode.Uri, selectedFiles?: vscode.Uri[]) =>
-        provider.markAllFilesIn(
-          readExplorerSelection(clickedFile, selectedFiles),
-          "subfoldersIncluded",
-        ),
-    ),
-  );
-
-  context.subscriptions.push(
-    vscode.commands.registerCommand(
-      "markFilesPlus.unmarkAllFilesInFolder",
-      (clickedFile?: vscode.Uri, selectedFiles?: vscode.Uri[]) =>
-        provider.unmarkAllFilesIn(
-          readExplorerSelection(clickedFile, selectedFiles),
-          "ownFiles",
-        ),
-    ),
-  );
-
-  context.subscriptions.push(
-    vscode.commands.registerCommand(
-      "markFilesPlus.unmarkAllFilesInFolderAndSubfolders",
-      (clickedFile?: vscode.Uri, selectedFiles?: vscode.Uri[]) =>
-        provider.unmarkAllFilesIn(
-          readExplorerSelection(clickedFile, selectedFiles),
-          "subfoldersIncluded",
-        ),
-    ),
-  );
+  const mark =
+    (reach: FolderReach): ExplorerCommandRun =>
+    (uris) =>
+      provider.markAllFilesIn(uris, reach);
+  const unmark =
+    (reach: FolderReach): ExplorerCommandRun =>
+    (uris) =>
+      provider.unmarkAllFilesIn(uris, reach);
+  const explorerCommands: Readonly<Record<string, ExplorerCommandRun>> = {
+    "markFilesPlus.markAllFilesInFolder": mark("shallow"),
+    "markFilesPlus.markAllFilesInFolderRecursively": mark("recursive"),
+    "markFilesPlus.markFile": mark("shallow"),
+    "markFilesPlus.markSelectedItems": mark("shallow"),
+    "markFilesPlus.markSelectedItemsRecursively": mark("recursive"),
+    "markFilesPlus.unmarkAllFilesInFolder": unmark("shallow"),
+    "markFilesPlus.unmarkAllFilesInFolderRecursively": unmark("recursive"),
+    "markFilesPlus.unmarkFile": unmark("shallow"),
+    "markFilesPlus.unmarkSelectedItems": unmark("shallow"),
+    "markFilesPlus.unmarkSelectedItemsRecursively": unmark("recursive"),
+  };
+  for (const [command, run] of Object.entries(explorerCommands)) {
+    context.subscriptions.push(
+      vscode.commands.registerCommand(
+        command,
+        (clickedFile?: vscode.Uri, selectedFiles?: vscode.Uri[]) =>
+          run(readExplorerSelection(clickedFile, selectedFiles)),
+      ),
+    );
+  }
 
   context.subscriptions.push(
     vscode.commands.registerCommand(
@@ -135,7 +118,7 @@ export function activate(context: vscode.ExtensionContext) {
       }
 
       for (const file of rename.files) {
-        provider.handleFileRename(file.oldUri, file.newUri);
+        await provider.handleFileRename(file.oldUri, file.newUri);
       }
     }),
   );
