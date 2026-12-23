@@ -7,91 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.0.0] - 2023-03-12
-
-## [1.1.0] - 2023-04-11
-
-### Added
-
-- Mark/Unmark multiple files from the file explorer (Thanks @UsmannK)
-- Switch to '.gitignore format' for the `scope.txt` file (Thanks @DavidBDiligence)
-- Switch from disk-based storage to workspace memory (for future web compatibility)
-- Add a feature to export marked files to a custom file on disk
-
-## [1.1.1] - 2023-05-11
-
-### Added
-
-- Mark/Unmark folders from the file explorer (this will mark/unmark every subfile/subfolder)
-
-### Changed
-
-- Formatted files using Prettier.
-
-## [1.1.2] - 2024-06-03
-
-- Fix: empty decoration errors in last vscode builds
-- Bump dependencies
-
-### [1.1.3] - 2024-07-02
-
-- Fix: Import/Export marked files from scope file on Windows systems.
-
-### [1.1.4] - 2024-08-22
-
-- Fix: Support relative paths starting with `./` in scope file (Thanks @X1pherW0lf)
-
-## [1.2.0] - 2026-12-23
-
-### Added
-
-- `Mark all files` and `Unmark all files` in a folder's context menu in the explorer, acting on every selected folder. All files are those the explorer shows in the folder. A confirmation is asked whenever existing marks would be lost.
-- `Unmark all files in the workspace` in the command palette. It also drops the marks of files that no longer exist.
-
-## [1.2.1] - 2026-12-23
-
-### Changed
-
-- The icon shows 📌, the pushpin that marks files by default, in place of the round pushpin 📍. It draws the Pushpin of Microsoft's Fluent Emoji (MIT License, see `NOTICE.md`), which is how Windows 11 draws 📌.
-
-## [2.0.0] - 2026-12-23 [YANKED]
-
-### Changed
-
-- Published as Mark Files Plus (`fibber.mark-files-plus`), a fork of Mark Files by vquelque.
-- Commands, settings and the colour moved from `markfiles.` to `markFilesPlus.`, so the two extensions' commands don't clash. Settings from Mark Files need entering again, and its marks carry over only through a scope file (see the readme).
-- The Output channel is named Mark Files Plus.
-
-## [2.1.0] - 2026-12-23
-
-### Changed
-
-- `Mark all files` and `Unmark all files` act on the folder's own files only, and leave its subfolders as they are. In 2.0.0 they reached into every subfolder.
-
-### Added
-
-- `Mark all files, subfolders included` and `Unmark all files, subfolders included` in a folder's context menu, acting on every file under the folder.
-- The confirmations say how far they reach. Unmarking a folder's own files says how many marks its subfolders keep; unmarking with subfolders included says how many of the marks are in subfolders.
-- When a folder has files, or marks, only in its subfolders, `Mark all files` and `Unmark all files` say so.
-
-## [2.2.0] - 2026-12-23
-
-### Changed
-
-- The explorer's context menu offers only what fits the item right-clicked:
-  - a file: `Mark file`, or `Unmark file` once it is marked;
-  - a folder: `Mark all files in the folder`, `Mark all files in the folder recursively`, `Unmark all files in the folder` and `Unmark all files in the folder recursively`;
-  - one of several selected items: `Mark selected items`, `Mark selected items recursively`, `Unmark selected items` and `Unmark selected items recursively`, for each selected file and each selected folder's own files, or recursively every file under each selected folder. They ask first only when a folder is selected, as the marks of files picked one by one are in sight.
-- The folder commands that reach into subfolders have the IDs `markFilesPlus.markAllFilesInFolderRecursively` and `markFilesPlus.unmarkAllFilesInFolderRecursively`, in place of `…AndSubfolders`. Keybindings to the old IDs need the new ones.
-
-### Removed
-
-- `Mark/Unmark selected file(s)` (`markFilesPlus.markUnmarkSelectedFile`), which the commands above replace. On a folder it failed with an ENOENT error on Windows, as it built each file's path from the folder's address (`file:///d%3A/…`) in place of its path.
-
-### Fixed
-
-- `Mark/Unmark current file` in an editor tab's context menu acts on that tab's file, not on the active editor's.
-
 ## [2.3.0] - 2026-12-23
 
 ### Changed
@@ -120,3 +35,102 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Export marked files to a file` asks once before overwriting, and writes nothing unless the answer is `Yes`.
 - In a workspace of several folders, each folder's `scope.txt` marks only that folder's files, in place of failing on the other folders' files.
 - At startup, a mark left on a file deleted since no longer keeps the explorer's context menu from telling marked files apart.
+
+## [2.2.0] - 2026-12-23
+
+### Changed
+
+- The explorer's context menu offers only what fits the item right-clicked:
+  - a file: `Mark file`, or `Unmark file` once it is marked;
+  - a folder: `Mark all files in the folder`, `Mark all files in the folder recursively`, `Unmark all files in the folder` and `Unmark all files in the folder recursively`;
+  - one of several selected items: `Mark selected items`, `Mark selected items recursively`, `Unmark selected items` and `Unmark selected items recursively`, for each selected file and each selected folder's own files, or recursively every file under each selected folder. They ask first only when a folder is selected, as the marks of files picked one by one are in sight.
+- The folder commands that reach into subfolders have the IDs `markFilesPlus.markAllFilesInFolderRecursively` and `markFilesPlus.unmarkAllFilesInFolderRecursively`, in place of `…AndSubfolders`. Keybindings to the old IDs need the new ones.
+
+### Removed
+
+- `Mark/Unmark selected file(s)` (`markFilesPlus.markUnmarkSelectedFile`), which the commands above replace. On a folder it failed with an ENOENT error on Windows, as it built each file's path from the folder's address (`file:///d%3A/…`) in place of its path.
+
+### Fixed
+
+- `Mark/Unmark current file` in an editor tab's context menu acts on that tab's file, not on the active editor's.
+
+## [2.1.0] - 2026-12-23
+
+### Changed
+
+- `Mark all files` and `Unmark all files` act on the folder's own files only, and leave its subfolders as they are. In 2.0.0 they reached into every subfolder.
+
+### Added
+
+- `Mark all files, subfolders included` and `Unmark all files, subfolders included` in a folder's context menu, acting on every file under the folder.
+- The confirmations say how far they reach. Unmarking a folder's own files says how many marks its subfolders keep; unmarking with subfolders included says how many of the marks are in subfolders.
+- When a folder has files, or marks, only in its subfolders, `Mark all files` and `Unmark all files` say so.
+
+## [2.0.0] - 2026-12-23 \[YANKED\]
+
+### Changed
+
+- Published as Mark Files Plus (`fibber.mark-files-plus`), a fork of Mark Files by vquelque.
+- Commands, settings and the colour moved from `markfiles.` to `markFilesPlus.`, so the two extensions' commands don't clash. Settings from Mark Files need entering again, and its marks carry over only through a scope file (see the readme).
+- The Output channel is named Mark Files Plus.
+
+## [1.2.1] - 2026-12-23
+
+### Changed
+
+- The icon shows 📌, the pushpin that marks files by default, in place of the round pushpin 📍. It draws the Pushpin of Microsoft's Fluent Emoji (MIT License, see `NOTICE.md`), which is how Windows 11 draws 📌.
+
+## [1.2.0] - 2026-12-23
+
+### Added
+
+- `Mark all files` and `Unmark all files` in a folder's context menu in the explorer, acting on every selected folder. All files are those the explorer shows in the folder. A confirmation is asked whenever existing marks would be lost.
+- `Unmark all files in the workspace` in the command palette. It also drops the marks of files that no longer exist.
+
+## [1.1.4] - 2024-08-22
+
+- Fix: Support relative paths starting with `./` in scope file (Thanks @X1pherW0lf)
+
+## [1.1.3] - 2024-07-02
+
+- Fix: Import/Export marked files from scope file on Windows systems.
+
+## [1.1.2] - 2024-06-03
+
+- Fix: empty decoration errors in last vscode builds
+- Bump dependencies
+
+## [1.1.1] - 2023-05-11
+
+### Added
+
+- Mark/Unmark folders from the file explorer (this will mark/unmark every subfile/subfolder)
+
+### Changed
+
+- Formatted files using Prettier.
+
+## [1.1.0] - 2023-04-11
+
+### Added
+
+- Mark/Unmark multiple files from the file explorer (Thanks @UsmannK)
+- Switch to '.gitignore format' for the `scope.txt` file (Thanks @DavidBDiligence)
+- Switch from disk-based storage to workspace memory (for future web compatibility)
+- Add a feature to export marked files to a custom file on disk
+
+## [1.0.0] - 2023-03-12
+
+[Unreleased]: https://github.com/caaat1/vscode--markfiles/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/caaat1/vscode--markfiles/compare/v2.2.0...v2.3.0
+[2.2.0]: https://github.com/caaat1/vscode--markfiles/compare/v2.1.0...v2.2.0
+[2.1.0]: https://github.com/caaat1/vscode--markfiles/compare/v2.0.0...v2.1.0
+[2.0.0]: https://github.com/caaat1/vscode--markfiles/compare/v1.2.1...v2.0.0
+[1.2.1]: https://github.com/caaat1/vscode--markfiles/compare/v1.2.0...v1.2.1
+[1.2.0]: https://github.com/caaat1/vscode--markfiles/compare/v1.1.4...v1.2.0
+[1.1.4]: https://github.com/caaat1/vscode--markfiles/compare/v1.1.3...v1.1.4
+[1.1.3]: https://github.com/caaat1/vscode--markfiles/compare/v1.1.2...v1.1.3
+[1.1.2]: https://github.com/caaat1/vscode--markfiles/compare/v1.1.1...v1.1.2
+[1.1.1]: https://github.com/caaat1/vscode--markfiles/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/caaat1/vscode--markfiles/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/caaat1/vscode--markfiles/releases/tag/v1.0.0
