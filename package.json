@@ -1,9 +1,9 @@
 {
-  "name": "markfiles",
-  "displayName": "Mark Files",
-  "description": "An extension that allows you to mark files in the file explorer",
-  "version": "1.2.1",
-  "publisher": "vquelque",
+  "name": "mark-files-plus",
+  "displayName": "Mark Files Plus",
+  "description": "Mark files in the explorer, one by one or every file in a folder at once. A fork of Mark Files.",
+  "version": "2.0.0",
+  "publisher": "fibber",
   "engines": {
     "vscode": "^1.76.0"
   },
@@ -21,71 +21,71 @@
   "contributes": {
     "commands": [
       {
-        "command": "markfiles.markUnmarkSelectedFile",
+        "command": "markFilesPlus.markUnmarkSelectedFile",
         "title": "Mark/Unmark selected file(s)"
       },
       {
-        "command": "markfiles.markUnmarkActiveFile",
+        "command": "markFilesPlus.markUnmarkActiveFile",
         "title": "Mark/Unmark current file"
       },
       {
-        "command": "markfiles.reloadFromScopeFile",
+        "command": "markFilesPlus.reloadFromScopeFile",
         "title": "Reload marked files from scope file"
       },
       {
-        "command": "markfiles.writeMarkedFilesToDisk",
+        "command": "markFilesPlus.writeMarkedFilesToDisk",
         "title": "Export marked files to a file"
       },
       {
-        "command": "markfiles.markAllFilesInFolder",
+        "command": "markFilesPlus.markAllFilesInFolder",
         "title": "Mark all files"
       },
       {
-        "command": "markfiles.unmarkAllFilesInFolder",
+        "command": "markFilesPlus.unmarkAllFilesInFolder",
         "title": "Unmark all files"
       },
       {
-        "command": "markfiles.unmarkAllFilesInWorkspace",
+        "command": "markFilesPlus.unmarkAllFilesInWorkspace",
         "title": "Unmark all files in the workspace"
       }
     ],
     "menus": {
       "commandPalette": [
         {
-          "command": "markfiles.markAllFilesInFolder",
+          "command": "markFilesPlus.markAllFilesInFolder",
           "when": "false"
         },
         {
-          "command": "markfiles.unmarkAllFilesInFolder",
+          "command": "markFilesPlus.unmarkAllFilesInFolder",
           "when": "false"
         }
       ],
       "explorer/context": [
         {
-          "command": "markfiles.markUnmarkSelectedFile",
+          "command": "markFilesPlus.markUnmarkSelectedFile",
           "group": "Mark/Unmark file"
         },
         {
-          "command": "markfiles.markAllFilesInFolder",
+          "command": "markFilesPlus.markAllFilesInFolder",
           "group": "Mark/Unmark file",
           "when": "explorerResourceIsFolder"
         },
         {
-          "command": "markfiles.unmarkAllFilesInFolder",
+          "command": "markFilesPlus.unmarkAllFilesInFolder",
           "group": "Mark/Unmark file",
           "when": "explorerResourceIsFolder"
         }
       ],
       "editor/title/context": [
         {
-          "command": "markfiles.markUnmarkActiveFile",
+          "command": "markFilesPlus.markUnmarkActiveFile",
           "group": "Mark/Unmark file"
         }
       ]
     },
     "colors": [
       {
-        "id": "markfiles.markedFileColor",
+        "id": "markFilesPlus.markedFileColor",
         "description": "Color for a marked file",
         "defaults": {
           "dark": "#7ad108",
@@ -94,11 +94,11 @@
       }
     ],
     "configuration": {
-      "title": "Mark Files",
+      "title": "Mark Files Plus",
       "properties": {
-        "markfiles.colorMarkedFile": {
+        "markFilesPlus.colorMarkedFile": {
           "type": "string",
-          "markdownDescription": "Choose whether to mark files by adding an icon, changing the color of the file name or both. Customize the color of the filename in the `#workbench.colorCustomizations#` section using the `markfiles.markedFileColor` key",
+          "markdownDescription": "Choose whether to mark files by adding an icon, changing the color of the file name or both. Customize the color of the filename in the `#workbench.colorCustomizations#` section using the `markFilesPlus.markedFileColor` key",
           "default": "icon",
           "enum": [
             "icon",
@@ -111,7 +111,7 @@
             "Mark files by adding an icon and changing the color of the file name"
           ]
         },
-        "markfiles.markedFileIcon": {
+        "markFilesPlus.markedFileIcon": {
           "type": "string",
           "description": "Choose the symbol to use for marked files (only unicode character)",
           "default": "📌",
@@ -119,7 +119,7 @@
           "minLength": 1,
           "pattern": "[^\\x00-\\x7F]+"
         },
-        "markfiles.autoloadFromScope": {
+        "markFilesPlus.autoloadFromScope": {
           "type": "boolean",
           "description": "Specifies whether to automatically try loading marked files from the scope file in case no files are marked in the current workspace"
         }

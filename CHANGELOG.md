@@ -1,6 +1,6 @@
 # Change Log
 
-All notable changes to the "Mark Files" extension will be documented in this file.
+All notable changes to "Mark Files Plus", and to "Mark Files" before it, are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -53,3 +53,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The icon shows 📌, the pushpin that marks files by default, in place of the round pushpin 📍. It draws the Pushpin of Microsoft's Fluent Emoji (MIT License, see `NOTICE.md`), which is how Windows 11 draws 📌.
+
+## [2.0.0] - 2026-12-23
+
+### Changed
+
+- Published as Mark Files Plus (`fibber.mark-files-plus`), a fork of Mark Files by vquelque.
+- Commands, settings and the colour moved from `markfiles.` to `markFilesPlus.`, so the two extensions' commands don't clash. Settings from Mark Files need entering again, and its marks carry over only through a scope file (see the readme).
+- The Output channel is named Mark Files Plus.
