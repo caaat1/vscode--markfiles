@@ -2,7 +2,10 @@ import { deepStrictEqual } from 'node:assert/strict'
 import path from 'node:path'
 import { type Uri, WorkspaceEdit, commands, workspace } from 'vscode'
 
+import { message } from '../../message.ts'
 import { useTestHarness } from '../harness.ts'
+
+const { button, detail, notice, place, question } = message
 
 async function renameFile(
   source: Readonly<Uri>,
@@ -22,10 +25,10 @@ suite('Unmark all files in the workspace', () => {
       path.join(harness.root.fsPath, 'gone.txt'),
       true
     )
-    harness.answer('Unmark all')
+    harness.answer(button.unmarkAll)
     await commands.executeCommand('markFilesPlus.unmarkEveryFileInWorkspace')
-    deepStrictEqual(harness.warningList, ['Unmark all files in the workspace?'])
-    deepStrictEqual(harness.detailList, ['Marked now: 4 files.'])
+    deepStrictEqual(harness.warningList, [question.unmarkAll(place.workspace)])
+    deepStrictEqual(harness.detailList, [detail.markedNow(4)])
     deepStrictEqual(harness.readMarkList(), [])
   })
 
@@ -33,7 +36,7 @@ suite('Unmark all files in the workspace', () => {
     await commands.executeCommand('markFilesPlus.unmarkEveryFileInWorkspace')
     deepStrictEqual(harness.warningList, [])
     deepStrictEqual(harness.informationList, [
-      'No files are marked in the workspace',
+      notice.noneMarked(place.workspace),
     ])
   })
 })

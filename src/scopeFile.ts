@@ -10,6 +10,7 @@ import {
 import ignore from 'ignore'
 
 import type { MarkStore } from './markStore.ts'
+import { message } from './message.ts'
 import { isExisting } from './workspaceFile.ts'
 
 type ScopeFileExport = Readonly<{
@@ -27,12 +28,11 @@ async function isOverwriteConfirmed(
     return true
   }
   const answer = await window.showInformationMessage(
-    'This operation will overwrite the existing scope file. ' +
-      'Do you want to continue?',
-    'Yes',
-    'No'
+    message.question.overwriteScopeFile,
+    message.button.yes,
+    message.button.no
   )
-  return answer === 'Yes'
+  return answer === message.button.yes
 }
 
 function toScopePath(root: Readonly<Uri>, file: Readonly<Uri>): string {
@@ -60,10 +60,9 @@ class ScopeFile {
   }
 
   public async export(): Promise<undefined> {
-    this.#output.appendLine('Exporting marked files to scope file')
+    this.#output.appendLine(message.output.line.exportStarted)
     const name = await window.showInputBox({
-      placeHolder: 'File name',
-      prompt: 'Please enter a name for the exported file',
+      ...message.input.exportName,
       value: 'scope',
     })
     if (name === undefined || name === '') {
@@ -89,18 +88,16 @@ class ScopeFile {
 
   public async reload(): Promise<undefined> {
     const answer = await window.showInformationMessage(
-      'This operation will clear all marked files. Do you want to continue?',
-      'Yes',
-      'No'
+      message.question.reloadFromScopeFile,
+      message.button.yes,
+      message.button.no
     )
-    if (answer !== 'Yes') {
+    if (answer !== message.button.yes) {
       return
     }
     await this.#store.clear()
     await this.load()
-    await window.showInformationMessage(
-      'Loaded marked files from scope file(s)'
-    )
+    await window.showInformationMessage(message.notice.loadedFromScopeFile)
   }
 
   async #loadIn(root: Readonly<Uri>): Promise<undefined> {
@@ -116,7 +113,9 @@ class ScopeFile {
     const fileList = await workspace.findFiles(
       new RelativePattern(root, '**/*')
     )
-    this.#output.appendLine(`Loaded patterns from ${scopeUri.fsPath}`)
+    this.#output.appendLine(
+      message.output.line.loadedPatternFrom(scopeUri.fsPath)
+    )
     await this.#store.mark(
       fileList.filter((file) => matcher.ignores(toScopePath(root, file)))
     )
@@ -141,7 +140,7 @@ class ScopeFile {
   #readExportList(name: string): readonly ScopeFileExport[] {
     const folderList = workspace.workspaceFolders ?? []
     if (folderList.length === 0) {
-      this.#output.appendLine('No opened project - aborting')
+      this.#output.appendLine(message.output.line.noFolderOpen)
     }
     return folderList
       .map(({ uri }) => this.#readExport(uri, name))
@@ -149,7 +148,7 @@ class ScopeFile {
   }
 
   async #write({ lineList, uri }: ScopeFileExport): Promise<undefined> {
-    this.#output.appendLine(`Exporting marked files to file ${uri.fsPath}`)
+    this.#output.appendLine(message.output.line.exportingTo(uri.fsPath))
     const encoder = new TextEncoder()
     await workspace.fs.writeFile(uri, encoder.encode(lineList.join('\n')))
   }

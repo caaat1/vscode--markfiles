@@ -1,6 +1,7 @@
 import { deepStrictEqual } from 'node:assert/strict'
 import { type Uri, commands, workspace } from 'vscode'
 
+import { message } from '../../message.ts'
 import { compareByCodeUnit } from '../fixture.ts'
 import { useTestHarness } from '../harness.ts'
 
@@ -38,7 +39,7 @@ suite('Scope file', () => {
   test('Reload marked files from scope file replaces the marks with its pattern matches once confirmed', async () => {
     await writeText(harness.uriOf('scope.txt'), 'src/**\n./other/e.txt')
     await harness.runOn('markFile', 'ignored.txt')
-    harness.answer('Yes')
+    harness.answer(message.button.yes)
     await commands.executeCommand('markFilesPlus.reloadFromScopeFile')
     deepStrictEqual(harness.readMarkList(), [
       'other/e.txt',

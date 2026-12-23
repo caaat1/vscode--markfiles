@@ -10,6 +10,7 @@ import {
 
 import { configSection, markedFileColorId } from './manifest.ts'
 import type { MarkStore, MarkStoreChangeEvent } from './markStore.ts'
+import { message } from './message.ts'
 
 function hasStyle(style: unknown, part: 'color' | 'icon'): boolean {
   return style === part || style === 'both'
@@ -37,7 +38,7 @@ function createMarkDecoration(): FileDecoration {
   const config = workspace.getConfiguration(configSection)
   const decoration = new FileDecoration(
     readMarkBadge(config),
-    'This file is marked',
+    message.tooltip.marked,
     readMarkColor(config)
   )
   decoration.propagate = true

@@ -12,6 +12,7 @@ import {
 } from 'vscode'
 
 import { extensionId, markedPathMapContextKey } from '../manifest.ts'
+import { message } from '../message.ts'
 
 import { compareByCodeUnit } from './fixture.ts'
 import { isObject } from './object.ts'
@@ -80,7 +81,7 @@ class TestHarness {
   }
 
   public async reset(): Promise<undefined> {
-    this.#answer = 'Unmark all'
+    this.answer(message.button.unmarkAll)
     await commands.executeCommand('markFilesPlus.unmarkEveryFileInWorkspace')
     this.#answer = undefined
     this.#input = undefined
@@ -133,19 +134,17 @@ class TestHarness {
 
   #buildWindowFake(): TestHarnessWindow {
     return {
-      showInformationMessage: (
-        message: string
-      ): Thenable<string | undefined> => {
-        this.informationList.push(message)
+      showInformationMessage: (text: string): Thenable<string | undefined> => {
+        this.informationList.push(text)
         return Promise.resolve(this.#answer)
       },
       showInputBox: (): Thenable<string | undefined> =>
         Promise.resolve(this.#input),
       showWarningMessage: (
-        message: string,
+        text: string,
         options?: Readonly<MessageOptions>
       ): Thenable<string | undefined> => {
-        this.warningList.push(message)
+        this.warningList.push(text)
         this.detailList.push(options?.detail)
         return Promise.resolve(this.#answer)
       },

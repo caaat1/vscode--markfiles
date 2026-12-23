@@ -1,9 +1,7 @@
 import { type OutputChannel, type Uri, window } from 'vscode'
 
 import {
-  describeFileCount,
   describeMarkedDirectly,
-  describeMarkedNow,
   describeMarkedWithin,
   describeNoneMarked,
   describePlace,
@@ -11,6 +9,7 @@ import {
 import { isPathDirectlyIn, isPathWithin } from './folderPath.ts'
 import type { FolderReach } from './folderReach.ts'
 import type { MarkStore } from './markStore.ts'
+import { message } from './message.ts'
 import { findEveryFileIn, hasFolder } from './workspaceFile.ts'
 
 type BulkMarkerMarkedPathListByReach = Readonly<
@@ -33,8 +32,6 @@ type BulkMarkerUnmarkRequest = Readonly<{
   place: string
 }>
 
-const workspacePlace = 'in the workspace'
-
 async function describeNothingToMark({
   fileList,
   place,
@@ -46,16 +43,16 @@ async function describeNothingToMark({
     return undefined
   }
   if (fileList.length > 0) {
-    return `All files ${place} are marked already`
+    return message.notice.allMarked(place)
   }
   if (reach === 'recursive') {
-    return `No files ${place}`
+    return message.notice.noFile(place)
   }
   const subfolderFileList = await findEveryFileIn(uriList, 'recursive')
   if (subfolderFileList.length > 0) {
-    return `No files ${place}, only in its subfolders`
+    return message.notice.noFileOnlyInSubfolder(place)
   }
-  return `No files ${place}`
+  return message.notice.noFile(place)
 }
 
 async function isMarkAllConfirmed({
@@ -67,20 +64,15 @@ async function isMarkAllConfirmed({
   if (unmarkedList.length === fileList.length || !(await hasFolder(uriList))) {
     return true
   }
-  const action = 'Mark all'
-  const unmarkedCount = String(unmarkedList.length)
-  const fileCount = describeFileCount(fileList.length)
   const answer = await window.showWarningMessage(
-    `Mark all files ${place}?`,
+    message.question.markAll(place),
     {
-      detail:
-        `Unmarked now: ${unmarkedCount} of ${fileCount}. ` +
-        'Once all are marked, which ones they were is lost.',
+      detail: message.detail.markAll(unmarkedList.length, fileList.length),
       modal: true,
     },
-    action
+    message.button.markAll
   )
-  return answer === action
+  return answer === message.button.markAll
 }
 
 async function isMarkingWanted(
@@ -98,13 +90,12 @@ async function isUnmarkAllConfirmed(
   place: string,
   detail: string
 ): Promise<boolean> {
-  const action = 'Unmark all'
   const answer = await window.showWarningMessage(
-    `Unmark all files ${place}?`,
+    message.question.unmarkAll(place),
     { detail, modal: true },
-    action
+    message.button.unmarkAll
   )
-  return answer === action
+  return answer === message.button.unmarkAll
 }
 
 class BulkMarker {
@@ -134,8 +125,9 @@ class BulkMarker {
       return
     }
     await this.#store.mark(unmarkedList)
-    const markedCount = describeFileCount(unmarkedList.length)
-    this.#output.appendLine(`Marked ${markedCount} ${place}`)
+    this.#output.appendLine(
+      message.output.line.marked(unmarkedList.length, place)
+    )
   }
 
   public async unmarkEveryFileIn(
@@ -168,11 +160,11 @@ class BulkMarker {
   public async unmarkEveryFileInWorkspace(): Promise<undefined> {
     const pathList = this.#store.readPathList()
     await this.#unmark({
-      detail: `${describeMarkedNow(pathList.length)}.`,
-      emptyNotice: describeNoneMarked(workspacePlace, 0),
+      detail: message.detail.markedNow(pathList.length),
+      emptyNotice: describeNoneMarked(message.place.workspace, 0),
       isConfirming: true,
       pathList,
-      place: workspacePlace,
+      place: message.place.workspace,
     })
   }
 
@@ -205,8 +197,9 @@ class BulkMarker {
       return
     }
     await this.#store.unmark(pathList)
-    const unmarkedCount = describeFileCount(pathList.length)
-    this.#output.appendLine(`Unmarked ${unmarkedCount} ${place}`)
+    this.#output.appendLine(
+      message.output.line.unmarked(pathList.length, place)
+    )
   }
 }
 

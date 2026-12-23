@@ -2,27 +2,16 @@ import path from 'node:path'
 import type { Uri } from 'vscode'
 
 import type { FolderReach } from './folderReach.ts'
-
-function describeFileCount(count: number): string {
-  if (count === 1) {
-    return '1 file'
-  }
-  return `${String(count)} files`
-}
-
-function describeMarkedNow(count: number): string {
-  return `Marked now: ${describeFileCount(count)}`
-}
+import { message } from './message.ts'
 
 function describeMarkedDirectly(
   count: number,
   subfolderMarkCount: number
 ): string {
   if (subfolderMarkCount === 0) {
-    return `${describeMarkedNow(count)}.`
+    return message.detail.markedNow(count)
   }
-  const kept = describeFileCount(subfolderMarkCount)
-  return `${describeMarkedNow(count)}. Subfolders keep their ${kept} marked.`
+  return message.detail.markedNowKeptInSubfolder(count, subfolderMarkCount)
 }
 
 function describeMarkedWithin(
@@ -30,29 +19,28 @@ function describeMarkedWithin(
   subfolderMarkCount: number
 ): string {
   if (subfolderMarkCount === 0) {
-    return `${describeMarkedNow(count)}.`
+    return message.detail.markedNow(count)
   }
-  const inSubfolder = String(subfolderMarkCount)
-  return `${describeMarkedNow(count)}, ${inSubfolder} of them in subfolders.`
+  return message.detail.markedNowPartInSubfolder(count, subfolderMarkCount)
 }
 
 function describeNoneMarked(place: string, subfolderMarkCount: number): string {
   if (subfolderMarkCount > 0) {
-    return `No files are marked ${place}, only in its subfolders`
+    return message.notice.noneMarkedOnlyInSubfolder(place)
   }
-  return `No files are marked ${place}`
+  return message.notice.noneMarked(place)
 }
 
 function describeSelection(uriList: readonly Readonly<Uri>[]): string {
   const [uri] = uriList
   if (uri === undefined || uriList.length !== 1) {
-    return 'in the selection'
+    return message.place.selection
   }
   const name = path.basename(uri.fsPath)
   if (name === '') {
-    return `in ${uri.fsPath}`
+    return message.place.named(uri.fsPath)
   }
-  return `in ${name}`
+  return message.place.named(name)
 }
 
 function describePlace(
@@ -63,13 +51,11 @@ function describePlace(
   if (reach === 'shallow') {
     return selection
   }
-  return `${selection} and its subfolders`
+  return message.place.withSubfolder(selection)
 }
 
 export {
-  describeFileCount,
   describeMarkedDirectly,
-  describeMarkedNow,
   describeMarkedWithin,
   describeNoneMarked,
   describePlace,

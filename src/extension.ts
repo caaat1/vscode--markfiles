@@ -12,6 +12,7 @@ import { MarkDecorationProvider } from './fileDecorationProvider.ts'
 import type { FolderReach } from './folderReach.ts'
 import { configSection } from './manifest.ts'
 import { MarkStore } from './markStore.ts'
+import { message } from './message.ts'
 import { ScopeFile } from './scopeFile.ts'
 
 type ExtensionCommandHandler = (
@@ -172,7 +173,7 @@ function registerEveryCommand(
 }
 
 async function activate(context: ExtensionContext): Promise<ExtensionContext> {
-  const output = window.createOutputChannel('Mark Files Plus')
+  const output = window.createOutputChannel(message.output.name)
   const store = new MarkStore(context.workspaceState)
   const workerMap: ExtensionWorkerMap = {
     bulk: new BulkMarker(store, output),
@@ -188,7 +189,7 @@ async function activate(context: ExtensionContext): Promise<ExtensionContext> {
   )
   const loadedCount = await store.load()
   if (loadedCount > 0) {
-    output.appendLine('Loaded files from workspace storage')
+    output.appendLine(message.output.line.loadedFromStorage)
   } else if (isAutoloadOn()) {
     await workerMap.scope.load()
   }

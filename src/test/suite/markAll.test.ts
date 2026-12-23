@@ -1,12 +1,19 @@
 import { deepStrictEqual } from 'node:assert/strict'
 import path from 'node:path'
 
+import { message } from '../../message.ts'
 import {
   readFixtureFileShownList,
   readFixtureFileShownListIn,
   readFixtureFileShownListOutside,
 } from '../fixture.ts'
 import { useTestHarness } from '../harness.ts'
+
+const { button, detail, notice, place, question } = message
+
+const inSource = place.named('src')
+
+const inSourceAndSubfolder = place.withSubfolder(inSource)
 
 suite('Mark file and Unmark file', () => {
   const harness = useTestHarness()
@@ -42,16 +49,17 @@ suite('Mark all files in the folder', () => {
     await harness.runOn('markEveryFileInFolder', 'node_modules')
     deepStrictEqual(harness.readMarkList(), [])
     deepStrictEqual(harness.informationList, [
-      'No files in node_modules, only in its subfolders',
+      notice.noFileOnlyInSubfolder(place.named('node_modules')),
     ])
   })
 
   test('Mark all files in the folder asks first when its own files are partly marked', async () => {
     await harness.runOn('markFile', 'ignored.txt')
-    harness.answer('Mark all')
+    harness.answer(button.markAll)
     await harness.runOn('markEveryFileInFolder', '.')
+    const rootName = path.basename(harness.root.fsPath)
     deepStrictEqual(harness.warningList, [
-      `Mark all files in ${path.basename(harness.root.fsPath)}?`,
+      question.markAll(place.named(rootName)),
     ])
     deepStrictEqual(harness.readMarkList(), ['.gitignore', 'ignored.txt'])
   })
@@ -60,9 +68,7 @@ suite('Mark all files in the folder', () => {
     await harness.runOn('markEveryFileInFolder', 'src')
     await harness.runOn('markEveryFileInFolder', 'src')
     deepStrictEqual(harness.warningList, [])
-    deepStrictEqual(harness.informationList, [
-      'All files in src are marked already',
-    ])
+    deepStrictEqual(harness.informationList, [notice.allMarked(inSource)])
   })
 })
 
@@ -79,14 +85,14 @@ suite('Mark all files in the folder recursively', () => {
     await harness.runOn('markEveryFileInFolder', 'src/nested')
     await harness.runOn('markEveryFileInFolderRecursively', 'src')
     deepStrictEqual(harness.warningList, [
-      'Mark all files in src and its subfolders?',
+      question.markAll(inSourceAndSubfolder),
     ])
     deepStrictEqual(harness.readMarkList(), ['src/nested/b.txt'])
   })
 
   test('Mark all files in the folder recursively marks the rest of a partly marked folder once confirmed', async () => {
     await harness.runOn('markEveryFileInFolder', 'src/nested')
-    harness.answer('Mark all')
+    harness.answer(button.markAll)
     await harness.runOn('markEveryFileInFolderRecursively', 'src')
     deepStrictEqual(harness.readMarkList(), readFixtureFileShownListIn('src'))
   })
@@ -97,12 +103,10 @@ suite('Unmark all files in the folder', () => {
 
   test("Unmark all files in the folder unmarks its own files and keeps its subfolders' marks", async () => {
     await harness.runOn('markEveryFileInFolderRecursively', '.')
-    harness.answer('Unmark all')
+    harness.answer(button.unmarkAll)
     await harness.runOn('unmarkEveryFileInFolder', 'src')
-    deepStrictEqual(harness.warningList, ['Unmark all files in src?'])
-    deepStrictEqual(harness.detailList, [
-      'Marked now: 1 file. Subfolders keep their 1 file marked.',
-    ])
+    deepStrictEqual(harness.warningList, [question.unmarkAll(inSource)])
+    deepStrictEqual(harness.detailList, [detail.markedNowKeptInSubfolder(1, 1)])
     deepStrictEqual(
       harness.readMarkList(),
       readFixtureFileShownList().filter((file) => file !== 'src/a.txt')
@@ -114,7 +118,7 @@ suite('Unmark all files in the folder', () => {
     await harness.runOn('unmarkEveryFileInFolder', 'src')
     deepStrictEqual(harness.warningList, [])
     deepStrictEqual(harness.informationList, [
-      'No files are marked in src, only in its subfolders',
+      notice.noneMarkedOnlyInSubfolder(inSource),
     ])
     deepStrictEqual(harness.readMarkList(), ['src/nested/b.txt'])
   })
@@ -132,14 +136,12 @@ suite('Unmark all files in the folder recursively', () => {
 
   test('Unmark all files in the folder recursively unmarks everything under the folder once confirmed', async () => {
     await harness.runOn('markEveryFileInFolderRecursively', '.')
-    harness.answer('Unmark all')
+    harness.answer(button.unmarkAll)
     await harness.runOn('unmarkEveryFileInFolderRecursively', 'src')
     deepStrictEqual(harness.warningList, [
-      'Unmark all files in src and its subfolders?',
+      question.unmarkAll(inSourceAndSubfolder),
     ])
-    deepStrictEqual(harness.detailList, [
-      'Marked now: 2 files, 1 of them in subfolders.',
-    ])
+    deepStrictEqual(harness.detailList, [detail.markedNowPartInSubfolder(2, 1)])
     deepStrictEqual(
       harness.readMarkList(),
       readFixtureFileShownListOutside('src')
@@ -150,7 +152,7 @@ suite('Unmark all files in the folder recursively', () => {
     const { fsPath: source } = harness.uriOf('src')
     await harness.storage.update(path.join(source, 'gone.txt'), true)
     await harness.storage.update(path.join(source, 'nested', 'gone.txt'), true)
-    harness.answer('Unmark all')
+    harness.answer(button.unmarkAll)
     await harness.runOn('unmarkEveryFileInFolder', 'src')
     deepStrictEqual(harness.readMarkList(), ['src/nested/gone.txt'])
     await harness.runOn('unmarkEveryFileInFolderRecursively', 'src')
@@ -196,17 +198,15 @@ suite('Unmark selected items', () => {
   test('Unmark selected items asks first when a folder is selected, and cancelling changes nothing', async () => {
     await harness.runOn('markEveryFileInFolderRecursively', '.')
     await harness.runOn('unmarkSelection', 'src', 'other/e.txt')
-    deepStrictEqual(harness.warningList, ['Unmark all files in the selection?'])
+    deepStrictEqual(harness.warningList, [question.unmarkAll(place.selection)])
     deepStrictEqual(harness.readMarkList(), readFixtureFileShownList())
   })
 
   test('Unmark selected items recursively unmarks selected files and everything under selected folders', async () => {
     await harness.runOn('markEveryFileInFolderRecursively', '.')
-    harness.answer('Unmark all')
+    harness.answer(button.unmarkAll)
     await harness.runOn('unmarkSelectionRecursively', 'src', 'ignored.txt')
-    deepStrictEqual(harness.detailList, [
-      'Marked now: 3 files, 1 of them in subfolders.',
-    ])
+    deepStrictEqual(harness.detailList, [detail.markedNowPartInSubfolder(3, 1)])
     deepStrictEqual(
       harness.readMarkList(),
       readFixtureFileShownListOutside('src').filter(
