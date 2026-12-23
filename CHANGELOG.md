@@ -40,3 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### [1.1.4] - 2024-08-22
 
 - Fix: Support relative paths starting with `./` in scope file (Thanks @X1pherW0lf)
+
+## [1.2.0] - 2026-12-23
+
+### Added
+
+- `Mark all files` and `Unmark all files` in a folder's context menu in the explorer, acting on every selected folder. All files are those the explorer shows in the folder. A confirmation is asked whenever existing marks would be lost.
+- `Unmark all files in the workspace` in the command palette. It also drops the marks of files that no longer exist.

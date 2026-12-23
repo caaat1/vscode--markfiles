@@ -8,6 +8,7 @@ import {
   FileDecoration,
   FileDecorationProvider,
   FileType,
+  RelativePattern,
   ThemeColor,
   Uri,
   window,
@@ -82,6 +83,50 @@ export class DecorationProvider implements FileDecorationProvider {
           return;
       }
     });
+  }
+
+  public async markAllFilesIn(uris: Uri[]) {
+    const place = describePlace(uris);
+    const files = await this.findFilesIn(uris);
+    const unmarked = files.filter((file) => !this.markedFiles.has(file.fsPath));
+    if (files.length === 0) {
+      window.showInformationMessage(`No files ${place}`);
+      return;
+    }
+    if (unmarked.length === 0) {
+      window.showInformationMessage(`All files ${place} are marked already`);
+      return;
+    }
+    if (unmarked.length < files.length) {
+      const action = "Mark all";
+      const answer = await window.showWarningMessage(
+        `Mark all files ${place}?`,
+        {
+          modal: true,
+          detail: `Unmarked now: ${unmarked.length} of ${describeFileCount(files.length)}. Once all are marked, which ones they were is lost.`,
+        },
+        action,
+      );
+      if (answer !== action) {
+        return;
+      }
+    }
+    await this.markFiles(unmarked);
+    printChannelOutput(`Marked ${describeFileCount(unmarked.length)} ${place}`);
+  }
+
+  public async unmarkAllFilesIn(uris: Uri[]) {
+    const marked = this.readMarkedPaths().filter((markedPath) =>
+      uris.some((uri) => isPathWithin(markedPath, uri.fsPath)),
+    );
+    await this.unmarkAfterConfirming(marked, describePlace(uris));
+  }
+
+  public async unmarkAllFilesInWorkspace() {
+    await this.unmarkAfterConfirming(
+      this.readMarkedPaths(),
+      "in the workspace",
+    );
   }
 
   //reload marked files by reading the scope file
@@ -216,6 +261,71 @@ export class DecorationProvider implements FileDecorationProvider {
     return true;
   }
 
+  private async unmarkAfterConfirming(markedPaths: string[], place: string) {
+    if (markedPaths.length === 0) {
+      window.showInformationMessage(`No files are marked ${place}`);
+      return;
+    }
+    const action = "Unmark all";
+    const answer = await window.showWarningMessage(
+      `Unmark all files ${place}?`,
+      {
+        modal: true,
+        detail: `Marked now: ${describeFileCount(markedPaths.length)}.`,
+      },
+      action,
+    );
+    if (answer !== action) {
+      return;
+    }
+    await this.unmarkFiles(markedPaths);
+    printChannelOutput(
+      `Unmarked ${describeFileCount(markedPaths.length)} ${place}`,
+    );
+  }
+
+  private async findFilesIn(uris: Uri[]): Promise<Uri[]> {
+    const found = await Promise.all(
+      uris.map(async (uri) => {
+        const { type } = await workspace.fs.stat(uri);
+        return (type & FileType.Directory) === 0
+          ? [uri]
+          : workspace.findFiles(new RelativePattern(uri, "**/*"));
+      }),
+    );
+    const filesByPath = new Map<string, Uri>();
+    for (const file of found.flat()) {
+      filesByPath.set(file.fsPath, file);
+    }
+    return Array.from(filesByPath.values());
+  }
+
+  private readMarkedPaths(): string[] {
+    return Array.from(new Set([...this.markedFiles, ...getStorage().keys()]));
+  }
+
+  private async markFiles(uris: Uri[]) {
+    for (const uri of uris) {
+      this.markedFiles.add(uri.fsPath);
+    }
+    await Promise.all(uris.map((uri) => getStorage().update(uri.fsPath, true)));
+    this._onDidChangeFileDecorations.fire(uris);
+  }
+
+  private async unmarkFiles(markedPaths: string[]) {
+    for (const markedPath of markedPaths) {
+      this.markedFiles.delete(markedPath);
+    }
+    await Promise.all(
+      markedPaths.map((markedPath) =>
+        getStorage().update(markedPath, undefined),
+      ),
+    );
+    this._onDidChangeFileDecorations.fire(
+      markedPaths.map((markedPath) => Uri.file(markedPath)),
+    );
+  }
+
   private clearMarkedFilesForWS() {
     this.markedFiles.forEach((markedFile) => {
       this.markedFiles.delete(markedFile);
@@ -243,4 +353,23 @@ export class DecorationProvider implements FileDecorationProvider {
     }
     return scopeFilesByProjectRootsURIs;
   }
+}
+
+function describePlace(uris: Uri[]): string {
+  if (uris.length !== 1) {
+    return "in the selection";
+  }
+  const { fsPath } = uris[0];
+  return `in ${path.basename(fsPath) || fsPath}`;
+}
+
+function describeFileCount(count: number): string {
+  return `${count} ${count === 1 ? "file" : "files"}`;
+}
+
+function isPathWithin(filePath: string, folderPath: string): boolean {
+  const folderPrefix = folderPath.endsWith(path.sep)
+    ? folderPath
+    : folderPath + path.sep;
+  return filePath === folderPath || filePath.startsWith(folderPrefix);
 }

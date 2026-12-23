@@ -55,6 +55,32 @@ export function activate(context: vscode.ExtensionContext) {
 
   context.subscriptions.push(
     vscode.commands.registerCommand(
+      "markfiles.markAllFilesInFolder",
+      (clickedFile?: vscode.Uri, selectedFiles?: vscode.Uri[]) =>
+        provider.markAllFilesIn(
+          readExplorerSelection(clickedFile, selectedFiles),
+        ),
+    ),
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand(
+      "markfiles.unmarkAllFilesInFolder",
+      (clickedFile?: vscode.Uri, selectedFiles?: vscode.Uri[]) =>
+        provider.unmarkAllFilesIn(
+          readExplorerSelection(clickedFile, selectedFiles),
+        ),
+    ),
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand("markfiles.unmarkAllFilesInWorkspace", () =>
+      provider.unmarkAllFilesInWorkspace(),
+    ),
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand(
       "markfiles.reloadFromScopeFile",
       async () => {
         provider.loadFromScopeFile(true);
@@ -99,6 +125,11 @@ export const printChannelOutput = (content: string, reveal = false): void => {
 export const getStorage = () => {
   return storage;
 };
+
+const readExplorerSelection = (
+  clickedFile?: vscode.Uri,
+  selectedFiles?: vscode.Uri[],
+): vscode.Uri[] => selectedFiles ?? (clickedFile ? [clickedFile] : []);
 
 // This method is called when the extension is deactivated
 export function deactivate() {}
