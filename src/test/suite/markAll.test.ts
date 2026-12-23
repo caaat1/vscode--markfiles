@@ -11,6 +11,7 @@ suite("Mark all files and unmark all files", () => {
   const { showInformationMessage, showWarningMessage } = vscode.window;
   const informations: string[] = [];
   const warnings: string[] = [];
+  const details: (string | undefined)[] = [];
   let answer: string | undefined;
   let root: vscode.Uri;
   let storage: vscode.Memento;
@@ -24,8 +25,12 @@ suite("Mark all files and unmark all files", () => {
     );
   const markAll = (...folders: string[]) =>
     runOnFolders("markFilesPlus.markAllFilesInFolder", folders);
+  const markAllWithSubfolders = (...folders: string[]) =>
+    runOnFolders("markFilesPlus.markAllFilesInFolderAndSubfolders", folders);
   const unmarkAll = (...folders: string[]) =>
     runOnFolders("markFilesPlus.unmarkAllFilesInFolder", folders);
+  const unmarkAllWithSubfolders = (...folders: string[]) =>
+    runOnFolders("markFilesPlus.unmarkAllFilesInFolderAndSubfolders", folders);
   const unmarkAllInWorkspace = () =>
     vscode.commands.executeCommand("markFilesPlus.unmarkAllFilesInWorkspace");
   const readMarks = () =>
@@ -51,8 +56,12 @@ suite("Mark all files and unmark all files", () => {
         informations.push(message);
         return undefined;
       },
-      showWarningMessage: async (message: string) => {
+      showWarningMessage: async (
+        message: string,
+        options?: vscode.MessageOptions,
+      ) => {
         warnings.push(message);
+        details.push(options?.detail);
         return answer;
       },
     });
@@ -64,6 +73,7 @@ suite("Mark all files and unmark all files", () => {
     answer = undefined;
     informations.length = 0;
     warnings.length = 0;
+    details.length = 0;
   });
 
   suiteTeardown(() => {
@@ -73,28 +83,59 @@ suite("Mark all files and unmark all files", () => {
     });
   });
 
-  test("Mark all files marks every file the Explorer shows in the folder", async () => {
+  test("Mark all files marks the folder's own files and none in its subfolders", async () => {
     await markAll(".");
+    assert.deepStrictEqual(readMarks(), [".gitignore", "ignored.txt"]);
+    assert.deepStrictEqual(warnings, []);
+  });
+
+  test("Mark all files marks each selected folder's own files", async () => {
+    await markAll("src", "other");
+    assert.deepStrictEqual(readMarks(), ["other/e.txt", "src/a.txt"]);
+  });
+
+  test("Mark all files in a folder whose files are all in subfolders says so", async () => {
+    await markAll("node_modules");
+    assert.deepStrictEqual(readMarks(), []);
+    assert.deepStrictEqual(informations, [
+      "No files in node_modules, only in its subfolders",
+    ]);
+  });
+
+  test("Mark all files, subfolders included, marks every file the Explorer shows under the folder", async () => {
+    await markAllWithSubfolders(".");
     assert.deepStrictEqual(readMarks(), shownFiles);
     assert.deepStrictEqual(warnings, []);
   });
 
-  test("Mark all files marks inside each selected folder and nowhere else", async () => {
-    await markAll("src", "other");
+  test("Mark all files, subfolders included, marks under each selected folder and nowhere else", async () => {
+    await markAllWithSubfolders("src", "other");
     assert.deepStrictEqual(readMarks(), shownFilesIn("src", "other"));
   });
 
-  test("Mark all files asks first in a partly marked folder, and cancelling changes nothing", async () => {
-    await markAll("src/nested");
-    await markAll("src");
-    assert.deepStrictEqual(warnings, ["Mark all files in src?"]);
-    assert.deepStrictEqual(readMarks(), shownFilesIn("src/nested"));
+  test("Mark all files asks first when the folder's own files are partly marked", async () => {
+    await markAll("ignored.txt");
+    answer = "Mark all";
+    await markAll(".");
+    assert.deepStrictEqual(warnings, [
+      `Mark all files in ${path.basename(root.fsPath)}?`,
+    ]);
+    assert.deepStrictEqual(readMarks(), [".gitignore", "ignored.txt"]);
   });
 
-  test("Mark all files in a partly marked folder marks the rest once confirmed", async () => {
+  test("Mark all files, subfolders included, asks first in a partly marked folder, and cancelling changes nothing", async () => {
+    await markAll("src/nested");
+    await markAllWithSubfolders("src");
+    assert.deepStrictEqual(warnings, [
+      "Mark all files in src and its subfolders?",
+    ]);
+    assert.deepStrictEqual(readMarks(), ["src/nested/b.txt"]);
+  });
+
+  test("Mark all files, subfolders included, in a partly marked folder marks the rest once confirmed", async () => {
     await markAll("src/nested");
     answer = "Mark all";
-    await markAll("src");
+    await markAllWithSubfolders("src");
     assert.deepStrictEqual(readMarks(), shownFilesIn("src"));
   });
 
@@ -107,33 +148,70 @@ suite("Mark all files and unmark all files", () => {
     ]);
   });
 
-  test("Unmark all files unmarks inside the folder only, once confirmed", async () => {
-    await markAll(".");
+  test("Unmark all files unmarks the folder's own files and keeps its subfolders' marks", async () => {
+    await markAllWithSubfolders(".");
     answer = "Unmark all";
     await unmarkAll("src");
     assert.deepStrictEqual(warnings, ["Unmark all files in src?"]);
+    assert.deepStrictEqual(details, [
+      "Marked now: 1 file. Subfolders keep their 1 file marked.",
+    ]);
+    assert.deepStrictEqual(
+      readMarks(),
+      shownFiles.filter((file) => file !== "src/a.txt"),
+    );
+  });
+
+  test("Unmark all files in a folder marked only in its subfolders says so", async () => {
+    await markAll("src/nested");
+    await unmarkAll("src");
+    assert.deepStrictEqual(warnings, []);
+    assert.deepStrictEqual(informations, [
+      "No files are marked in src, only in its subfolders",
+    ]);
+    assert.deepStrictEqual(readMarks(), ["src/nested/b.txt"]);
+  });
+
+  test("Unmark all files, subfolders included, unmarks everything under the folder once confirmed", async () => {
+    await markAllWithSubfolders(".");
+    answer = "Unmark all";
+    await unmarkAllWithSubfolders("src");
+    assert.deepStrictEqual(warnings, [
+      "Unmark all files in src and its subfolders?",
+    ]);
+    assert.deepStrictEqual(details, [
+      "Marked now: 2 files, 1 of them in subfolders.",
+    ]);
     assert.deepStrictEqual(readMarks(), shownFilesOutside("src"));
   });
 
   test("Unmark all files keeps the marks when cancelled", async () => {
-    await markAll(".");
+    await markAllWithSubfolders(".");
     await unmarkAll("src");
+    await unmarkAllWithSubfolders("src");
     assert.deepStrictEqual(readMarks(), shownFiles);
   });
 
-  test("Unmark all files drops the mark of a file gone from the folder", async () => {
+  test("Unmark all files drops the marks of files gone from the folder, at either reach", async () => {
     await storage.update(path.join(root.fsPath, "src", "gone.txt"), true);
+    await storage.update(
+      path.join(root.fsPath, "src", "nested", "gone.txt"),
+      true,
+    );
     answer = "Unmark all";
     await unmarkAll("src");
+    assert.deepStrictEqual(readMarks(), ["src/nested/gone.txt"]);
+    await unmarkAllWithSubfolders("src");
     assert.deepStrictEqual(readMarks(), []);
   });
 
   test("Unmark all files in the workspace drops every mark, stale ones too", async () => {
-    await markAll("src", "other");
+    await markAllWithSubfolders("src", "other");
     await storage.update(path.join(root.fsPath, "gone.txt"), true);
     answer = "Unmark all";
     await unmarkAllInWorkspace();
     assert.deepStrictEqual(warnings, ["Unmark all files in the workspace?"]);
+    assert.deepStrictEqual(details, ["Marked now: 4 files."]);
     assert.deepStrictEqual(readMarks(), []);
   });
 

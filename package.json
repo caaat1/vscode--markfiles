@@ -2,7 +2,7 @@
   "name": "mark-files-plus",
   "displayName": "Mark Files Plus",
   "description": "Mark files in the explorer, one by one or every file in a folder at once. A fork of Mark Files.",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "publisher": "fibber",
   "engines": {
     "vscode": "^1.76.0"
@@ -41,8 +41,16 @@
         "title": "Mark all files"
       },
       {
+        "command": "markFilesPlus.markAllFilesInFolderAndSubfolders",
+        "title": "Mark all files, subfolders included"
+      },
+      {
         "command": "markFilesPlus.unmarkAllFilesInFolder",
         "title": "Unmark all files"
+      },
+      {
+        "command": "markFilesPlus.unmarkAllFilesInFolderAndSubfolders",
+        "title": "Unmark all files, subfolders included"
       },
       {
         "command": "markFilesPlus.unmarkAllFilesInWorkspace",
@@ -56,23 +64,41 @@
           "when": "false"
         },
         {
+          "command": "markFilesPlus.markAllFilesInFolderAndSubfolders",
+          "when": "false"
+        },
+        {
           "command": "markFilesPlus.unmarkAllFilesInFolder",
+          "when": "false"
+        },
+        {
+          "command": "markFilesPlus.unmarkAllFilesInFolderAndSubfolders",
           "when": "false"
         }
       ],
       "explorer/context": [
         {
           "command": "markFilesPlus.markUnmarkSelectedFile",
-          "group": "Mark/Unmark file"
+          "group": "Mark/Unmark file@1"
         },
         {
           "command": "markFilesPlus.markAllFilesInFolder",
-          "group": "Mark/Unmark file",
+          "group": "Mark/Unmark file@2",
+          "when": "explorerResourceIsFolder"
+        },
+        {
+          "command": "markFilesPlus.markAllFilesInFolderAndSubfolders",
+          "group": "Mark/Unmark file@3",
           "when": "explorerResourceIsFolder"
         },
         {
           "command": "markFilesPlus.unmarkAllFilesInFolder",
-          "group": "Mark/Unmark file",
+          "group": "Mark/Unmark file@4",
+          "when": "explorerResourceIsFolder"
+        },
+        {
+          "command": "markFilesPlus.unmarkAllFilesInFolderAndSubfolders",
+          "group": "Mark/Unmark file@5",
           "when": "explorerResourceIsFolder"
         }
       ],

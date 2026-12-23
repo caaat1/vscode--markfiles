@@ -54,10 +54,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The icon shows 📌, the pushpin that marks files by default, in place of the round pushpin 📍. It draws the Pushpin of Microsoft's Fluent Emoji (MIT License, see `NOTICE.md`), which is how Windows 11 draws 📌.
 
-## [2.0.0] - 2026-12-23
+## [2.0.0] - 2026-12-23 [YANKED]
 
 ### Changed
 
 - Published as Mark Files Plus (`fibber.mark-files-plus`), a fork of Mark Files by vquelque.
 - Commands, settings and the colour moved from `markfiles.` to `markFilesPlus.`, so the two extensions' commands don't clash. Settings from Mark Files need entering again, and its marks carry over only through a scope file (see the readme).
 - The Output channel is named Mark Files Plus.
+
+## [2.1.0] - 2026-12-23
+
+### Changed
+
+- `Mark all files` and `Unmark all files` act on the folder's own files only, and leave its subfolders as they are. In 2.0.0 they reached into every subfolder.
+
+### Added
+
+- `Mark all files, subfolders included` and `Unmark all files, subfolders included` in a folder's context menu, acting on every file under the folder.
+- The confirmations say how far they reach. Unmarking a folder's own files says how many marks its subfolders keep; unmarking with subfolders included says how many of the marks are in subfolders.
+- When a folder has files, or marks, only in its subfolders, `Mark all files` and `Unmark all files` say so.
