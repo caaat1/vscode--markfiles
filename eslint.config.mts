@@ -118,6 +118,22 @@ const taut: Project = buildProject({
         'change activate must make (user, 2026-12-23)',
       rule: '@typescript-eslint/prefer-readonly-parameter-types',
     },
+    {
+      decided: '2026-12-23',
+      entry: 'off',
+      files: ['src/markStore.ts'],
+      kind: 'relaxation',
+      lesson:
+        'a rule that knows a class only by its name hits every library ' +
+        'reusing the name; the import says which class it is',
+      reason:
+        'the store creates VS Code’s own EventEmitter, not Node’s: its event ' +
+        'is the Event that onDidChangeFileDecorations takes, which an ' +
+        'EventTarget cannot give; the rule matches the name EventEmitter, ' +
+        'skips only a fixed list of packages without vscode, and has no ' +
+        'option to add one (user, 2026-12-23)',
+      rule: 'unicorn/prefer-event-target',
+    },
   ],
   layer: buildLayerList({ engines: packageJson.engines.node }),
 })
