@@ -23,7 +23,7 @@ The extension allows you to mark/unmark files by:
 - Right clicking on an editor tab and selecting `Mark/Unmark current file` from the context menu, for that tab's file.
 - Running `Unmark all files in the workspace` from the command palette.
 
-Note that the marked files are stored in the workspace local storage. In case of mulit-root workspaces, if you don't save the workspace, the marks will be discarded if the workspace is closed. You can also export the marked files to a file on disk by invoking the `Export maked files to a file` command. For multi-root workspaces, marked files will be exported to individual files located at the root of each opened foler. Marked files exported to disk can be re-imported by naming the export file as `scope.txt`, and using the import feature.
+Note that the marked files are stored in the workspace local storage. In case of multi-root workspaces, if you don't save the workspace, the marks will be discarded if the workspace is closed. You can also export the marked files to a file on disk by invoking the `Export marked files to a file` command. For multi-root workspaces, marked files will be exported to individual files located at the root of each opened folder. Marked files exported to disk can be re-imported by naming the export file as `scope.txt`, and using the import feature.
 
 ### Mark/Unmark files from contextual menus
 
@@ -39,6 +39,7 @@ This extension contributes the following settings:
 
 - `markFilesPlus.colorMarkedFile`: Choose whether to mark files by adding an icon, changing the color of the file name or both.
 - `markFilesPlus.markedFileIcon`: Choose the symbol to use for marked files. Note that the symbol must be a single unicode character.
+- `markFilesPlus.autoloadFromScope`: Choose whether to load marks from `scope.txt` at startup when no file in the workspace is marked. Off by default.
 
 The color used to mark files can be changed by modifying the following key in your `settings.json` file:
 
