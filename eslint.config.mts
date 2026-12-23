@@ -78,6 +78,21 @@ const taut: Project = buildProject({
         'list keeps both out of the VSIX (user, 2026-12-23)',
       rule: 'import-x/no-extraneous-dependencies',
     },
+    {
+      decided: '2026-12-23',
+      entry: 'off',
+      files: ['src/test/fixture.ts', 'src/test/suite/index.ts'],
+      kind: 'relaxation',
+      lesson:
+        'a guard against untrusted input guards nothing where every input ' +
+        'is the test’s own',
+      reason:
+        'the fixture writes inside the temporary folder it has just made, ' +
+        'under names from its own map, and mocha’s entry lists its own ' +
+        'folder for the test files; neither takes a path from outside ' +
+        '(user, 2026-12-23)',
+      rule: 'security/detect-non-literal-fs-filename',
+    },
   ],
   layer: buildLayerList({ engines: packageJson.engines.node }),
 })
