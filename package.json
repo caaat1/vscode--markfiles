@@ -35,13 +35,45 @@
       {
         "command": "markfiles.writeMarkedFilesToDisk",
         "title": "Export marked files to a file"
+      },
+      {
+        "command": "markfiles.markAllFilesInFolder",
+        "title": "Mark all files"
+      },
+      {
+        "command": "markfiles.unmarkAllFilesInFolder",
+        "title": "Unmark all files"
+      },
+      {
+        "command": "markfiles.unmarkAllFilesInWorkspace",
+        "title": "Unmark all files in the workspace"
       }
     ],
     "menus": {
+      "commandPalette": [
+        {
+          "command": "markfiles.markAllFilesInFolder",
+          "when": "false"
+        },
+        {
+          "command": "markfiles.unmarkAllFilesInFolder",
+          "when": "false"
+        }
+      ],
       "explorer/context": [
         {
           "command": "markfiles.markUnmarkSelectedFile",
           "group": "Mark/Unmark file"
+        },
+        {
+          "command": "markfiles.markAllFilesInFolder",
+          "group": "Mark/Unmark file",
+          "when": "explorerResourceIsFolder"
+        },
+        {
+          "command": "markfiles.unmarkAllFilesInFolder",
+          "group": "Mark/Unmark file",
+          "when": "explorerResourceIsFolder"
         }
       ],
       "editor/title/context": [
@@ -98,8 +130,7 @@
     "vscode:prepublish": "yarn run compile",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "copy-files": "cp -r ./src/test/example ./out/test",
-    "pretest": "yarn run compile && yarn run lint && yarn run copy-files",
+    "pretest": "yarn run compile && yarn run lint",
     "lint": "eslint src",
     "test": "node ./out/test/runTest.js",
     "prettify": "prettier . --write"
