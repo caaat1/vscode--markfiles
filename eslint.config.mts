@@ -70,17 +70,23 @@ const taut: Project = buildProject({
       files: [
         'src/test/runTest.mts',
         'src/test/suite/index.ts',
+        'tool/gif/encode.mts',
+        'tool/gif/image.mts',
+        'tool/gif/recorder.mts',
+        'tool/gif/stage.mts',
+        'tool/gif/workbench.mts',
         'tool/vsix/write/script.mts',
       ],
       kind: 'relaxation',
       lesson:
         'a dependency rule asks who will run the file; for the runner of ' +
-        'the tests and the packager, as for a test, that is the developer',
+        'the tests, the packager and the GIF recorder, as for a test, that ' +
+        'is the developer',
       reason:
-        'the test runner, mocha’s entry and the VSIX writer run only where ' +
-        'the extension is developed, so its devDependencies are installed, ' +
-        'and the files list keeps all three out of the VSIX ' +
-        '(user, 2026-12-23)',
+        'the test runner, mocha’s entry, the VSIX writer and the GIF ' +
+        'recorder run only where the extension is developed, so its ' +
+        'devDependencies are installed, and the files list keeps them all ' +
+        'out of the VSIX (user, 2026-12-23)',
       rule: 'import-x/no-extraneous-dependencies',
     },
     {
