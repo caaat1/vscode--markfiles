@@ -26,5 +26,5 @@
     "target": "ES2024",
     "types": ["mocha", "node"]
   },
-  "include": ["eslint.config.mts", "src"]
+  "include": ["eslint.config.mts", "src", "tool"]
 }

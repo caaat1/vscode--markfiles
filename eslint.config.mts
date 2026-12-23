@@ -67,15 +67,20 @@ const taut: Project = buildProject({
           peerDependencies: true,
         },
       ],
-      files: ['src/test/runTest.mts', 'src/test/suite/index.ts'],
+      files: [
+        'src/test/runTest.mts',
+        'src/test/suite/index.ts',
+        'tool/vsix/write/script.mts',
+      ],
       kind: 'relaxation',
       lesson:
         'a dependency rule asks who will run the file; for the runner of ' +
-        'the tests, as for a test, that is the developer',
+        'the tests and the packager, as for a test, that is the developer',
       reason:
-        'the test runner and mocha’s entry run only where the extension is ' +
-        'developed, so its devDependencies are installed, and the files ' +
-        'list keeps both out of the VSIX (user, 2026-12-23)',
+        'the test runner, mocha’s entry and the VSIX writer run only where ' +
+        'the extension is developed, so its devDependencies are installed, ' +
+        'and the files list keeps all three out of the VSIX ' +
+        '(user, 2026-12-23)',
       rule: 'import-x/no-extraneous-dependencies',
     },
     {
