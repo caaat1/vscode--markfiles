@@ -17,6 +17,10 @@ import {
 import { getStorage, printChannelOutput } from "./extension";
 import { asyncReadFile } from "./utils";
 
+export const configurationSection = "markFilesPlus";
+
+export const markedFileColorId = `${configurationSection}.markedFileColor`;
+
 export class DecorationProvider implements FileDecorationProvider {
   private readonly _onDidChangeFileDecorations: EventEmitter<Uri | Uri[]> =
     new EventEmitter<Uri | Uri[]>();
@@ -28,7 +32,7 @@ export class DecorationProvider implements FileDecorationProvider {
     //try loading the existing marks
     if (!this.loadMarkedFilesFromWSStorage()) {
       //fallback to scope file if user config allows
-      const config = workspace.getConfiguration("markfiles");
+      const config = workspace.getConfiguration(configurationSection);
       config.autoloadFromScope && this.loadFromScopeFile();
     }
   }
@@ -40,7 +44,7 @@ export class DecorationProvider implements FileDecorationProvider {
     if (token.isCancellationRequested) {
       return;
     }
-    const config = workspace.getConfiguration("markfiles");
+    const config = workspace.getConfiguration(configurationSection);
     const colorize =
       config.colorMarkedFile === "color" || config.colorMarkedFile === "both";
     const icon =
@@ -50,7 +54,7 @@ export class DecorationProvider implements FileDecorationProvider {
         propagate: true,
         badge: icon && config.markedFileIcon,
         tooltip: "This file is marked",
-        color: colorize && new ThemeColor("markfiles.markedFileColor"),
+        color: colorize && new ThemeColor(markedFileColorId),
       };
     }
   }
@@ -230,7 +234,7 @@ export class DecorationProvider implements FileDecorationProvider {
       writeFile(path, markedFiles, { flag: "w" }, (err) => {
         if (err) {
           console.error(
-            `markfiles: Failed to write scope file with path ${path}. Err: ${err}`,
+            `markFilesPlus: Failed to write scope file with path ${path}. Err: ${err}`,
           );
         }
       });

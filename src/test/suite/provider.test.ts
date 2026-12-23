@@ -10,7 +10,9 @@ suite("Provider Test Suite", () => {
   });
 
   test("Test mark file", async () => {
-    await vscode.commands.executeCommand("markfiles.markUnmarkSelectedFile");
+    await vscode.commands.executeCommand(
+      "markFilesPlus.markUnmarkSelectedFile",
+    );
     // await vscode.commands.executeCommand('markfiles.writeMarkedFilesToDisk');
     console.log("keys : \n");
     console.log(extensionContext);

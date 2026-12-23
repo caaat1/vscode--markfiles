@@ -1,6 +1,12 @@
-# Mark Files
+# Mark Files Plus
 
-**Mark Files** is a cute vscode extension that enables to mark files in the file explorer.
+**Mark Files Plus** marks files in the file explorer, one by one or every file in a folder at once. It is a fork of [Mark Files](https://marketplace.visualstudio.com/items?itemName=vquelque.markfiles) by vquelque, adding the `Mark all files` and `Unmark all files` commands.
+
+## Coming from Mark Files
+
+- Marks don't carry over, as each extension keeps its own. To bring them along, run `Export marked files to a file` in Mark Files and keep the name `scope`; then disable Mark Files, and run `Reload marked files from scope file` in Mark Files Plus.
+- Disable or uninstall Mark Files, so only one extension marks your files.
+- Settings moved from `markfiles.` to `markFilesPlus.`.
 
 ## Features
 
@@ -26,14 +32,14 @@ Note that the marked files are stored in the workspace local storage. In case of
 
 This extension contributes the following settings:
 
-- `markfiles.colorMarkedFile`: Choose whether to mark files by adding an icon, changing the color of the file name or both.
-- `markfiles.markedFileIcon`: Choose the symbol to use for marked files. Note that the symbol must be a single unicode character.
+- `markFilesPlus.colorMarkedFile`: Choose whether to mark files by adding an icon, changing the color of the file name or both.
+- `markFilesPlus.markedFileIcon`: Choose the symbol to use for marked files. Note that the symbol must be a single unicode character.
 
 The color used to mark files can be changed by modifying the following key in your `settings.json` file:
 
 ```json
 "workbench.colorCustomizations": {
-    "markfiles.markedFileColor": "#7ad108"
+    "markFilesPlus.markedFileColor": "#7ad108"
 }
 ```
 

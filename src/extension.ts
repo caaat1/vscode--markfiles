@@ -1,5 +1,8 @@
 import * as vscode from "vscode";
-import { DecorationProvider } from "./fileDecorationProvider";
+import {
+  configurationSection,
+  DecorationProvider,
+} from "./fileDecorationProvider";
 
 let provider: DecorationProvider;
 let outputChannel: vscode.OutputChannel;
@@ -15,7 +18,7 @@ export function activate(context: vscode.ExtensionContext) {
     );
   }
   //initialize output channel
-  outputChannel = vscode.window.createOutputChannel("Mark Files");
+  outputChannel = vscode.window.createOutputChannel("Mark Files Plus");
 
   //register the decoration provider
   provider = new DecorationProvider();
@@ -25,7 +28,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      "markfiles.markUnmarkActiveFile",
+      "markFilesPlus.markUnmarkActiveFile",
       async () => {
         const uri = vscode.window.activeTextEditor?.document.uri;
         if (uri) {
@@ -37,7 +40,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      "markfiles.writeMarkedFilesToDisk",
+      "markFilesPlus.writeMarkedFilesToDisk",
       async () => {
         await provider.exportMarkedFilesToFile();
       },
@@ -46,7 +49,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      "markfiles.markUnmarkSelectedFile",
+      "markFilesPlus.markUnmarkSelectedFile",
       async (clickedFile: vscode.Uri, selectedFiles: vscode.Uri[]) => {
         provider.markOrUnmarkFiles(selectedFiles);
       },
@@ -55,7 +58,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      "markfiles.markAllFilesInFolder",
+      "markFilesPlus.markAllFilesInFolder",
       (clickedFile?: vscode.Uri, selectedFiles?: vscode.Uri[]) =>
         provider.markAllFilesIn(
           readExplorerSelection(clickedFile, selectedFiles),
@@ -65,7 +68,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      "markfiles.unmarkAllFilesInFolder",
+      "markFilesPlus.unmarkAllFilesInFolder",
       (clickedFile?: vscode.Uri, selectedFiles?: vscode.Uri[]) =>
         provider.unmarkAllFilesIn(
           readExplorerSelection(clickedFile, selectedFiles),
@@ -74,14 +77,15 @@ export function activate(context: vscode.ExtensionContext) {
   );
 
   context.subscriptions.push(
-    vscode.commands.registerCommand("markfiles.unmarkAllFilesInWorkspace", () =>
-      provider.unmarkAllFilesInWorkspace(),
+    vscode.commands.registerCommand(
+      "markFilesPlus.unmarkAllFilesInWorkspace",
+      () => provider.unmarkAllFilesInWorkspace(),
     ),
   );
 
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      "markfiles.reloadFromScopeFile",
+      "markFilesPlus.reloadFromScopeFile",
       async () => {
         provider.loadFromScopeFile(true);
         vscode.window.showInformationMessage(
@@ -94,7 +98,7 @@ export function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
     //listen to configuration changes
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("markfiles")) {
+      if (e.affectsConfiguration(configurationSection)) {
         provider.configChanged();
       }
     }),

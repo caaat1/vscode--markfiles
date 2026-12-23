@@ -23,11 +23,11 @@ suite("Mark all files and unmark all files", () => {
       folders.map(uriOf),
     );
   const markAll = (...folders: string[]) =>
-    runOnFolders("markfiles.markAllFilesInFolder", folders);
+    runOnFolders("markFilesPlus.markAllFilesInFolder", folders);
   const unmarkAll = (...folders: string[]) =>
-    runOnFolders("markfiles.unmarkAllFilesInFolder", folders);
+    runOnFolders("markFilesPlus.unmarkAllFilesInFolder", folders);
   const unmarkAllInWorkspace = () =>
-    vscode.commands.executeCommand("markfiles.unmarkAllFilesInWorkspace");
+    vscode.commands.executeCommand("markFilesPlus.unmarkAllFilesInWorkspace");
   const readMarks = () =>
     storage
       .keys()
