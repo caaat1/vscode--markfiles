@@ -93,6 +93,31 @@ const taut: Project = buildProject({
         '(user, 2026-12-23)',
       rule: 'security/detect-non-literal-fs-filename',
     },
+    {
+      decided: '2026-12-23',
+      entry: [
+        'error',
+        {
+          allow: [
+            { from: 'package', name: 'ExtensionContext', package: 'vscode' },
+          ],
+          checkParameterProperties: true,
+          ignoreInferredTypes: true,
+          treatMethodsAsReadonly: false,
+        },
+      ],
+      files: ['src/extension.ts'],
+      kind: 'relaxation',
+      lesson:
+        'a readonly parameter promises the callee leaves it alone; a ' +
+        'context handed over to be filled is used as promised when filled',
+      reason:
+        'VS Code hands activate its ExtensionContext for the extension to ' +
+        'push its disposables into subscriptions, which VS Code disposes ' +
+        'when the extension stops; a readonly context would forbid the one ' +
+        'change activate must make (user, 2026-12-23)',
+      rule: '@typescript-eslint/prefer-readonly-parameter-types',
+    },
   ],
   layer: buildLayerList({ engines: packageJson.engines.node }),
 })
