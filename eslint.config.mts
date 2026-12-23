@@ -54,6 +54,30 @@ const taut: Project = buildProject({
         'where its wording is reviewed as a whole (user, 2026-12-23)',
       rule: 'no-restricted-syntax',
     },
+    {
+      decided: '2026-12-23',
+      entry: [
+        'error',
+        {
+          bundledDependencies: false,
+          devDependencies: true,
+          includeInternal: true,
+          includeTypes: true,
+          optionalDependencies: false,
+          peerDependencies: true,
+        },
+      ],
+      files: ['src/test/runTest.mts', 'src/test/suite/index.ts'],
+      kind: 'relaxation',
+      lesson:
+        'a dependency rule asks who will run the file; for the runner of ' +
+        'the tests, as for a test, that is the developer',
+      reason:
+        'the test runner and mocha’s entry run only where the extension is ' +
+        'developed, so its devDependencies are installed, and the files ' +
+        'list keeps both out of the VSIX (user, 2026-12-23)',
+      rule: 'import-x/no-extraneous-dependencies',
+    },
   ],
   layer: buildLayerList({ engines: packageJson.engines.node }),
 })
