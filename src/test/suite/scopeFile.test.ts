@@ -1,5 +1,4 @@
 import { deepStrictEqual } from 'node:assert/strict'
-
 import { type Uri, commands, workspace } from 'vscode'
 
 import { compareByCodeUnit } from '../fixture.ts'

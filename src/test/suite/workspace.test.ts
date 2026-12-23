@@ -1,6 +1,5 @@
 import { deepStrictEqual } from 'node:assert/strict'
 import path from 'node:path'
-
 import { type Uri, WorkspaceEdit, commands, workspace } from 'vscode'
 
 import { useTestHarness } from '../harness.ts'

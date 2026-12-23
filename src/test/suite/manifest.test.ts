@@ -1,5 +1,4 @@
 import { deepStrictEqual, ok } from 'node:assert/strict'
-
 import { type Extension, commands, extensions } from 'vscode'
 
 import {

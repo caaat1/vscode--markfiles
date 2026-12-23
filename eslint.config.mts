@@ -17,6 +17,12 @@ const config: Linter.Config[] = [
     ignores: ['.vscode-test/', 'out/'],
   },
   ...taut.config,
+  {
+    settings: {
+      'import-x/core-modules': ['vscode'],
+      node: { allowModules: ['vscode'] },
+    },
+  },
 ]
 
 export { taut }

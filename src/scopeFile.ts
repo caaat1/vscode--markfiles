@@ -1,6 +1,4 @@
 import path from 'node:path'
-
-import ignore from 'ignore'
 import {
   type OutputChannel,
   RelativePattern,
@@ -8,6 +6,8 @@ import {
   window,
   workspace,
 } from 'vscode'
+
+import ignore from 'ignore'
 
 import type { MarkStore } from './markStore.ts'
 import { isExisting } from './workspaceFile.ts'

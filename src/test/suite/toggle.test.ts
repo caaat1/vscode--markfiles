@@ -1,5 +1,4 @@
 import { deepStrictEqual } from 'node:assert/strict'
-
 import { commands, window } from 'vscode'
 
 import { useTestHarness } from '../harness.ts'

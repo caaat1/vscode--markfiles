@@ -1,6 +1,5 @@
 import { ok } from 'node:assert/strict'
 import path from 'node:path'
-
 import {
   type ExtensionContext,
   type Memento,
