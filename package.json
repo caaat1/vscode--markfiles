@@ -21,8 +21,8 @@
   "main": "./out/extension.js",
   "files": [
     "CHANGELOG.md",
-    "LICENSE.md",
-    "NOTICE.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
     "icon.png",
     "image/",
     "node_modules/ignore/",

@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   | `markFilesPlus.writeMarkedFilesToDisk`            | `markFilesPlus.exportToScopeFile`                  |
 
 - The package no longer holds the extension's tests and lint configuration.
+- The license is in `LICENSE` and the icon's notice in `THIRD_PARTY_NOTICES.md`, in place of `LICENSE.md` and `NOTICE.md`.
 
 ### Fixed
 
