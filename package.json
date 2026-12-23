@@ -2,7 +2,7 @@
   "name": "markfiles",
   "displayName": "Mark Files",
   "description": "An extension that allows you to mark files in the file explorer",
-  "version": "1.1.4",
+  "version": "1.2.0",
   "publisher": "vquelque",
   "engines": {
     "vscode": "^1.76.0"
@@ -151,7 +151,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/vquelque/vscode_mark_files.git"
+    "url": "https://github.com/caaat1/vscode--markfiles.git"
   },
   "license": "MIT",
   "dependencies": {

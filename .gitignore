@@ -108,3 +108,6 @@ dist
 
 #typescript compiled artifacts
 out/
+
+#vsce package output
+*.vsix
