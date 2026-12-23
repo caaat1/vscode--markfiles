@@ -7,9 +7,10 @@ const packageJSON = JSON.parse(
   fs.readFileSync(path.join(__dirname, "../../package.json"), "utf-8"),
 ) as { name: string; publisher: string };
 
-export const extension = vscode.extensions.getExtension(
-  `${packageJSON.publisher}.${packageJSON.name}`,
-)! as vscode.Extension<any>;
+export const extension =
+  vscode.extensions.getExtension<vscode.ExtensionContext>(
+    `${packageJSON.publisher}.${packageJSON.name}`,
+  )!;
 
 assert.ok(extension);
 

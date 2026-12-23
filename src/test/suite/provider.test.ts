@@ -1,11 +1,7 @@
-import * as markFilesProvider from "../../fileDecorationProvider";
 import * as vscode from "vscode";
-import path = require("path");
 import { extension, createTestFile, removeTestFile } from "../utils";
 
 suite("Provider Test Suite", () => {
-  let provider: markFilesProvider.DecorationProvider;
-  let exampleFilesUris: vscode.Uri[];
   let extensionContext: vscode.ExtensionContext;
 
   //   suiteSetup(async () => {
@@ -32,9 +28,3 @@ suite("Provider Test Suite", () => {
     await removeTestFile();
   });
 });
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
