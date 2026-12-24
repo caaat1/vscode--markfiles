@@ -113,6 +113,28 @@ const taut: Project = buildProject({
       rule: 'security/detect-non-literal-fs-filename',
     },
     {
+      decided: '2026-12-24',
+      entry: 'off',
+      files: [
+        'tool/gif/(scene)/markfile.mts',
+        'tool/gif/(scene)/scope.mts',
+        'tool/gif/recorder.mts',
+        'tool/gif/write/script.mts',
+      ],
+      kind: 'relaxation',
+      lesson:
+        'awaiting in a loop costs time only where the steps could run ' +
+        'together; a loop driving one screen step by step is ordered by ' +
+        'nature',
+      reason:
+        'the recorder moves the cursor and types one step at a time, ' +
+        'capturing the screen after each; a scene opens a folder before ' +
+        'its child row exists; the script records one scene at a time, ' +
+        'since two VS Code windows at once would skew the settle times ' +
+        '(user, 2026-12-24)',
+      rule: 'no-await-in-loop',
+    },
+    {
       decided: '2026-12-23',
       entry: [
         'error',
