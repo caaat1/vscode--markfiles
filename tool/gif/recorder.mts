@@ -32,6 +32,8 @@ const hoverSettleMs = 150
 
 const chooseDwellMs = 1000
 
+const clickDwellMs = 600
+
 const cornerInset = 3
 
 const clickSettleMs = 350
@@ -69,6 +71,10 @@ function readCorner(box: GifBox): GifPoint {
   }
 }
 
+function isSamePoint(one: GifPoint, other: GifPoint): boolean {
+  return one.left === other.left && one.top === other.top
+}
+
 class GifRecorder {
   readonly #frameList: GifFrame[] = []
 
@@ -93,9 +99,7 @@ class GifRecorder {
   }
 
   public async choose(locator: Locator): Promise<undefined> {
-    await this.moveTo(readCorner(await readBox(locator)))
-    await this.#page.waitForTimeout(hoverSettleMs)
-    await this.#capture(chooseDwellMs, false)
+    await this.#hover(readCorner(await readBox(locator)), chooseDwellMs)
     await this.#clickHere({})
   }
 
@@ -103,7 +107,7 @@ class GifRecorder {
     locator: Locator,
     option: GifClickOption = {}
   ): Promise<undefined> {
-    await this.moveTo(readCenter(await readBox(locator)))
+    await this.#hover(readCenter(await readBox(locator)), clickDwellMs)
     await this.#clickHere(option)
   }
 
@@ -164,6 +168,14 @@ class GifRecorder {
     }
     await this.#page.waitForTimeout(clickSettleMs)
     await this.#capture(clickMs, true)
+  }
+
+  async #hover(target: GifPoint, dwellMs: number): Promise<undefined> {
+    if (!isSamePoint(this.#point, target)) {
+      await this.moveTo(target)
+    }
+    await this.#page.waitForTimeout(hoverSettleMs)
+    await this.#capture(dwellMs, false)
   }
 }
 
