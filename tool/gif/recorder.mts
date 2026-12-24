@@ -74,17 +74,11 @@ class GifRecorder {
   ): Promise<undefined> {
     const target = await readCenter(locator)
     await this.moveTo(target)
-    const modifierList = option.modifierList ?? []
-    for (const modifier of modifierList) {
-      await this.#page.keyboard.down(modifier)
-    }
-    await this.#page.mouse.click(target.left, target.top, {
+    await locator.click({
       button: option.button ?? 'left',
       clickCount: option.clickCount ?? 1,
+      modifiers: [...(option.modifierList ?? [])],
     })
-    for (const modifier of modifierList) {
-      await this.#page.keyboard.up(modifier)
-    }
     await this.#page.waitForTimeout(clickSettleMs)
     await this.#capture(clickMs, true)
   }
