@@ -92,16 +92,24 @@ const taut: Project = buildProject({
     {
       decided: '2026-12-23',
       entry: 'off',
-      files: ['src/test/fixture.ts', 'src/test/suite/index.ts'],
+      files: [
+        'src/test/fixture.ts',
+        'src/test/suite/index.ts',
+        'tool/gif/stage.mts',
+        'tool/gif/write/script.mts',
+      ],
       kind: 'relaxation',
       lesson:
         'a guard against untrusted input guards nothing where every input ' +
-        'is the test’s own',
+        'is the file’s own',
       reason:
         'the fixture writes inside the temporary folder it has just made, ' +
         'under names from its own map, and mocha’s entry lists its own ' +
-        'folder for the test files; neither takes a path from outside ' +
-        '(user, 2026-12-23)',
+        'folder for the test files; the GIF stage reads VS Code’s install ' +
+        'folder and writes inside the temporary folder it has just made, ' +
+        'and the GIF script writes one image per scene of its own list; ' +
+        'none takes a path from outside (user, 2026-12-23; GIF tool, ' +
+        '2026-12-24)',
       rule: 'security/detect-non-literal-fs-filename',
     },
     {
