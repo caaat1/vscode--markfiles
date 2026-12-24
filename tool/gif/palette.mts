@@ -3,7 +3,7 @@ import { readPixelList } from './change/band.mts'
 
 type GifPalette = Readonly<{
   colorList: readonly number[]
-  indexByPixel: Map<number, number>
+  indexPixel: (pixel: number) => number
 }>
 
 type GifRgb = readonly [number, number, number]
@@ -17,18 +17,6 @@ function splitPixel(pixel: number): GifRgb {
   const green = Math.floor(pixel / channelSize) % channelSize
   const blue = Math.floor(pixel / channelSize / channelSize) % channelSize
   return [red, green, blue]
-}
-
-function countPixel(
-  countMap: Map<number, number>,
-  pixelList: Uint32Array,
-  previousList: Uint32Array | undefined
-): void {
-  for (const [position, pixel] of pixelList.entries()) {
-    if (previousList?.at(position) !== pixel) {
-      countMap.set(pixel, (countMap.get(pixel) ?? 0) + 1)
-    }
-  }
 }
 
 function measureDistance(left: GifRgb, right: GifRgb): number {
@@ -56,30 +44,35 @@ function readPreviousList(change: GifChange): Uint32Array | undefined {
   return readPixelList(change.previous, change.band)
 }
 
-function buildGifPalette(changeList: readonly GifChange[]): GifPalette {
+function countPixel(changeList: readonly GifChange[]): Map<number, number> {
   const countMap = new Map<number, number>()
   for (const change of changeList) {
-    countPixel(
-      countMap,
-      readPixelList(change.image, change.band),
-      readPreviousList(change)
-    )
+    const pixelList = readPixelList(change.image, change.band)
+    const previousList = readPreviousList(change)
+    for (const [position, pixel] of pixelList.entries()) {
+      if (previousList?.at(position) !== pixel) {
+        countMap.set(pixel, (countMap.get(pixel) ?? 0) + 1)
+      }
+    }
   }
+  return countMap
+}
+
+function buildGifPalette(changeList: readonly GifChange[]): GifPalette {
+  const countMap = countPixel(changeList)
   const colorList = [...countMap]
     .toSorted(([, leftCount], [, rightCount]) => rightCount - leftCount)
     .slice(0, paletteColorCount)
     .map(([pixel]) => pixel)
-  return { colorList, indexByPixel: new Map() }
-}
-
-function indexPixel(palette: GifPalette, pixel: number): number {
-  const known = palette.indexByPixel.get(pixel)
-  if (known !== undefined) {
-    return known
+  const indexMap = new Map(
+    countMap
+      .keys()
+      .map((pixel) => [pixel, findNearest(pixel, colorList)] as const)
+  )
+  return {
+    colorList,
+    indexPixel: (pixel) => indexMap.get(pixel) ?? findNearest(pixel, colorList),
   }
-  const index = findNearest(pixel, palette.colorList)
-  palette.indexByPixel.set(pixel, index)
-  return index
 }
 
 function writeColorTable(palette: GifPalette): number[] {
@@ -93,10 +86,4 @@ function writeColorTable(palette: GifPalette): number[] {
   ]
 }
 
-export {
-  type GifPalette,
-  buildGifPalette,
-  indexPixel,
-  paletteColorCount,
-  writeColorTable,
-}
+export { type GifPalette, buildGifPalette, paletteColorCount, writeColorTable }

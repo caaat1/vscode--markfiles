@@ -6,7 +6,6 @@ import type { GifFrame } from './frame.mts'
 import {
   type GifPalette,
   buildGifPalette,
-  indexPixel,
   paletteColorCount,
   writeColorTable,
 } from './palette.mts'
@@ -31,7 +30,7 @@ const frameByteMargin = 1024
 
 function indexChange(change: GifChange, palette: GifPalette): Uint8Array {
   return Uint8Array.from(readPixelList(change.image, change.band), (pixel) =>
-    indexPixel(palette, pixel)
+    palette.indexPixel(pixel)
   )
 }
 
