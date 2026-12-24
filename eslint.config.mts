@@ -160,6 +160,57 @@ const taut: Project = buildProject({
       rule: '@typescript-eslint/prefer-readonly-parameter-types',
     },
     {
+      decided: '2026-12-24',
+      entry: [
+        'error',
+        {
+          allow: [
+            {
+              from: 'file',
+              name: 'GifRecorder',
+              path: 'tool/gif/recorder.mts',
+            },
+            { from: 'lib', name: ['Uint32Array', 'Uint8Array'] },
+            { from: 'package', name: 'GifWriter', package: 'omggif' },
+            {
+              from: 'package',
+              name: ['Locator', 'Page'],
+              package: 'playwright-core',
+            },
+          ],
+          checkParameterProperties: true,
+          ignoreInferredTypes: true,
+          treatMethodsAsReadonly: false,
+        },
+      ],
+      files: [
+        'tool/gif/(scene)/markfile.mts',
+        'tool/gif/(scene)/scope.mts',
+        'tool/gif/change.mts',
+        'tool/gif/change/band.mts',
+        'tool/gif/cursor.mts',
+        'tool/gif/encode.mts',
+        'tool/gif/image.mts',
+        'tool/gif/palette.mts',
+        'tool/gif/recorder.mts',
+        'tool/gif/scene.mts',
+        'tool/gif/workbench.mts',
+      ],
+      kind: 'relaxation',
+      lesson:
+        'TypeScript has no readonly typed array and the rule counts methods ' +
+        'as mutable, so a buffer, a writer or a driven window can only be ' +
+        'allowed by name; a map can give way to a lookup function in a ' +
+        'readonly record',
+      reason:
+        'the GIF tool’s images are typed arrays the cursor is drawn into, ' +
+        'omggif’s GifWriter grows its output with every frame, and ' +
+        'Playwright’s Page and Locator and the GifRecorder drive one window ' +
+        'and keep its state; none can be typed readonly, while every other ' +
+        'parameter type stays checked (user, 2026-12-24)',
+      rule: '@typescript-eslint/prefer-readonly-parameter-types',
+    },
+    {
       decided: '2026-12-23',
       entry: 'off',
       files: ['src/markStore.ts'],
