@@ -25,9 +25,9 @@ The extension allows you to mark/unmark files by:
 
 Note that the marked files are stored in the workspace local storage. In case of multi-root workspaces, if you don't save the workspace, the marks will be discarded if the workspace is closed. You can also export the marked files to a file on disk by invoking the `Export marked files to a file` command. For multi-root workspaces, marked files will be exported to individual files located at the root of each opened folder. Marked files exported to disk can be re-imported by naming the export file as `scope.txt`, and using the import feature.
 
-### Mark and unmark files from context menus
+### Mark and unmark files from the explorer's context menu
 
-![Marking a file, a folder and a mixed selection from context menus, then unmarking a folder recursively](image/markfile.gif)
+![Marking a file, a folder and a mixed selection from the explorer's context menu, then unmarking a folder recursively](image/markfile.gif)
 
 ### Import marks from `scope.txt` file
 
