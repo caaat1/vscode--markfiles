@@ -82,6 +82,7 @@ const userSettingMap = {
   'window.dialogStyle': 'custom',
   'window.menuStyle': 'custom',
   'workbench.enableExperiments': false,
+  'workbench.hover.delay': 60_000,
   'workbench.layoutControl.enabled': false,
   'workbench.list.openMode': 'doubleClick',
   'workbench.secondarySideBar.defaultVisibility': 'hidden',
@@ -187,6 +188,7 @@ async function openGifSession(
     args: [
       `--user-data-dir=${userPath}`,
       `--extensions-dir=${stage.extensionPath}`,
+      '--disable-features=CalculateNativeWinOcclusion',
       '--disable-workspace-trust',
       '--skip-welcome',
       '--skip-release-notes',
