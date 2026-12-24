@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-24
+
+### Changed
+
+- The description and the README name every way to mark at once: one file, a folder, or any mix of selected files and folders.
+- The README's GIFs are new recordings of this fork's menus and scope file, under the heading "Mark and unmark files from context menus" in place of "Mark/Unmark files from contextual menus".
+- The author is KGolov, with vquelque, who wrote Mark Files, listed as a contributor.
+
 ## [2.3.0] - 2026-12-23
 
 ### Changed
@@ -122,7 +130,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.0] - 2023-03-12
 
-[Unreleased]: https://github.com/caaat1/vscode--markfiles/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/caaat1/vscode--markfiles/compare/v2.3.1...HEAD
+[2.3.1]: https://github.com/caaat1/vscode--markfiles/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/caaat1/vscode--markfiles/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/caaat1/vscode--markfiles/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/caaat1/vscode--markfiles/compare/v2.0.0...v2.1.0
