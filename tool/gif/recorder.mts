@@ -1,0 +1,130 @@
+import type { Locator, Page } from 'playwright-core'
+
+import { type GifPoint, drawCursor, drawRing } from './cursor.mts'
+import type { GifFrame } from './frame.mts'
+import { readGifImage } from './image.mts'
+import { message } from './message.mts'
+
+type GifMouseButton = 'left' | 'right'
+
+type GifModifier = 'Control'
+
+type GifClickOption = Readonly<{
+  button?: GifMouseButton
+  clickCount?: number
+  modifierList?: readonly GifModifier[]
+}>
+
+const half = 0.5
+
+const moveStepCount = 10
+
+const moveStepMs = 40
+
+const clickSettleMs = 350
+
+const clickMs = 160
+
+const keySettleMs = 300
+
+const typeStepMs = 90
+
+function easeInOut(progress: number): number {
+  return half - Math.cos(Math.PI * progress) * half
+}
+
+async function readCenter(locator: Locator): Promise<GifPoint> {
+  await locator.waitFor()
+  const box = (await locator.boundingBox()) ?? undefined
+  if (box === undefined) {
+    throw new Error(message.error.elementHidden(String(locator)))
+  }
+  return {
+    left: Math.round(box.x + box.width * half),
+    top: Math.round(box.y + box.height * half),
+  }
+}
+
+class GifRecorder {
+  readonly #frameList: GifFrame[] = []
+
+  readonly #page: Page
+
+  #point: GifPoint
+
+  readonly #rest: GifPoint
+
+  public constructor(page: Page, rest: GifPoint) {
+    this.#page = page
+    this.#point = rest
+    this.#rest = rest
+  }
+
+  public get frameList(): readonly GifFrame[] {
+    return this.#frameList
+  }
+
+  public get page(): Page {
+    return this.#page
+  }
+
+  public async click(
+    locator: Locator,
+    option: GifClickOption = {}
+  ): Promise<undefined> {
+    const target = await readCenter(locator)
+    await this.moveTo(target)
+    await locator.click({
+      button: option.button ?? 'left',
+      clickCount: option.clickCount ?? 1,
+      modifiers: [...(option.modifierList ?? [])],
+    })
+    await this.#page.waitForTimeout(clickSettleMs)
+    await this.#capture(clickMs, true)
+  }
+
+  public async hold(delayMs: number): Promise<undefined> {
+    await this.#capture(delayMs, false)
+  }
+
+  public async moveTo(target: GifPoint): Promise<undefined> {
+    const from = this.#point
+    for (let step = 1; step <= moveStepCount; step += 1) {
+      const progress = easeInOut(step / moveStepCount)
+      this.#point = {
+        left: Math.round(from.left + (target.left - from.left) * progress),
+        top: Math.round(from.top + (target.top - from.top) * progress),
+      }
+      await this.#page.mouse.move(this.#point.left, this.#point.top)
+      await this.#capture(moveStepMs, false)
+    }
+  }
+
+  public async moveToRest(): Promise<undefined> {
+    await this.moveTo(this.#rest)
+  }
+
+  public async press(key: string, delayMs: number): Promise<undefined> {
+    await this.#page.keyboard.press(key)
+    await this.#page.waitForTimeout(keySettleMs)
+    await this.#capture(delayMs, false)
+  }
+
+  public async type(text: string): Promise<undefined> {
+    for (const character of text) {
+      await this.#page.keyboard.type(character)
+      await this.#capture(typeStepMs, false)
+    }
+  }
+
+  async #capture(delayMs: number, isClick: boolean): Promise<undefined> {
+    const image = readGifImage(await this.#page.screenshot({ scale: 'css' }))
+    if (isClick) {
+      drawRing(image, this.#point)
+    }
+    drawCursor(image, this.#point)
+    this.#frameList.push({ delayMs, image })
+  }
+}
+
+export { GifRecorder }

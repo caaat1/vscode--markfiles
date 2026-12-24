@@ -70,33 +70,69 @@ const taut: Project = buildProject({
       files: [
         'src/test/runTest.mts',
         'src/test/suite/index.ts',
+        'tool/gif/encode.mts',
+        'tool/gif/image.mts',
+        'tool/gif/recorder.mts',
+        'tool/gif/stage.mts',
+        'tool/gif/workbench.mts',
         'tool/vsix/write/script.mts',
       ],
       kind: 'relaxation',
       lesson:
         'a dependency rule asks who will run the file; for the runner of ' +
-        'the tests and the packager, as for a test, that is the developer',
+        'the tests, the packager and the GIF recorder, as for a test, that ' +
+        'is the developer',
       reason:
-        'the test runner, mocha’s entry and the VSIX writer run only where ' +
-        'the extension is developed, so its devDependencies are installed, ' +
-        'and the files list keeps all three out of the VSIX ' +
-        '(user, 2026-12-23)',
+        'the test runner, mocha’s entry, the VSIX writer and the GIF ' +
+        'recorder run only where the extension is developed, so its ' +
+        'devDependencies are installed, and the files list keeps them all ' +
+        'out of the VSIX (user, 2026-12-23)',
       rule: 'import-x/no-extraneous-dependencies',
     },
     {
       decided: '2026-12-23',
       entry: 'off',
-      files: ['src/test/fixture.ts', 'src/test/suite/index.ts'],
+      files: [
+        'src/test/fixture.ts',
+        'src/test/suite/index.ts',
+        'tool/gif/stage.mts',
+        'tool/gif/write/script.mts',
+      ],
       kind: 'relaxation',
       lesson:
         'a guard against untrusted input guards nothing where every input ' +
-        'is the test’s own',
+        'is the file’s own',
       reason:
         'the fixture writes inside the temporary folder it has just made, ' +
         'under names from its own map, and mocha’s entry lists its own ' +
-        'folder for the test files; neither takes a path from outside ' +
-        '(user, 2026-12-23)',
+        'folder for the test files; the GIF stage reads VS Code’s install ' +
+        'folder and writes inside the temporary folder it has just made, ' +
+        'and the GIF script writes one image per scene of its own list; ' +
+        'none takes a path from outside (user, 2026-12-23; GIF tool, ' +
+        '2026-12-24)',
       rule: 'security/detect-non-literal-fs-filename',
+    },
+    {
+      decided: '2026-12-24',
+      entry: 'off',
+      files: [
+        'tool/gif/(scene)/markfile.mts',
+        'tool/gif/(scene)/scope.mts',
+        'tool/gif/recorder.mts',
+        'tool/gif/write/script.mts',
+      ],
+      kind: 'relaxation',
+      lesson:
+        'awaiting in a loop costs time only where the steps could run ' +
+        'together; a loop driving one screen step by step is ordered by ' +
+        'nature',
+      reason:
+        'the recorder moves the cursor and types one step at a time, ' +
+        'capturing the screen after each; a scene opens a folder before ' +
+        'its child row exists; the script records one scene at a time, ' +
+        'since two VS Code windows at once would skew the settle times ' +
+        '(user, 2026-12-24)',
+      rule: 'no-await-in-loop',
     },
     {
       decided: '2026-12-23',
@@ -121,6 +157,57 @@ const taut: Project = buildProject({
         'push its disposables into subscriptions, which VS Code disposes ' +
         'when the extension stops; a readonly context would forbid the one ' +
         'change activate must make (user, 2026-12-23)',
+      rule: '@typescript-eslint/prefer-readonly-parameter-types',
+    },
+    {
+      decided: '2026-12-24',
+      entry: [
+        'error',
+        {
+          allow: [
+            {
+              from: 'file',
+              name: 'GifRecorder',
+              path: 'tool/gif/recorder.mts',
+            },
+            { from: 'lib', name: ['Uint32Array', 'Uint8Array'] },
+            { from: 'package', name: 'GifWriter', package: 'omggif' },
+            {
+              from: 'package',
+              name: ['Locator', 'Page'],
+              package: 'playwright-core',
+            },
+          ],
+          checkParameterProperties: true,
+          ignoreInferredTypes: true,
+          treatMethodsAsReadonly: false,
+        },
+      ],
+      files: [
+        'tool/gif/(scene)/markfile.mts',
+        'tool/gif/(scene)/scope.mts',
+        'tool/gif/change.mts',
+        'tool/gif/change/band.mts',
+        'tool/gif/cursor.mts',
+        'tool/gif/encode.mts',
+        'tool/gif/image.mts',
+        'tool/gif/palette.mts',
+        'tool/gif/recorder.mts',
+        'tool/gif/scene.mts',
+        'tool/gif/workbench.mts',
+      ],
+      kind: 'relaxation',
+      lesson:
+        'TypeScript has no readonly typed array and the rule counts methods ' +
+        'as mutable, so a buffer, a writer or a driven window can only be ' +
+        'allowed by name; a map can give way to a lookup function in a ' +
+        'readonly record',
+      reason:
+        'the GIF tool’s images are typed arrays the cursor is drawn into, ' +
+        'omggif’s GifWriter grows its output with every frame, and ' +
+        'Playwright’s Page and Locator and the GifRecorder drive one window ' +
+        'and keep its state; none can be typed readonly, while every other ' +
+        'parameter type stays checked (user, 2026-12-24)',
       rule: '@typescript-eslint/prefer-readonly-parameter-types',
     },
     {
