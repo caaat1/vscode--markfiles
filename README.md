@@ -1,6 +1,6 @@
 # Mark Files Plus
 
-**Mark Files Plus** marks files in the file explorer, one by one or every file in a folder at once. It is a fork of [Mark Files](https://marketplace.visualstudio.com/items?itemName=vquelque.markfiles) by vquelque, adding commands that mark or unmark all files in a folder, with or without its subfolders.
+**Mark Files Plus** marks files in the file explorer one by one, by folder, or by any mix of selected files and folders. It is a fork of [Mark Files](https://marketplace.visualstudio.com/items?itemName=vquelque.markfiles) by vquelque, adding commands that mark or unmark all files in a folder or in a selection, with or without subfolders.
 
 ## Coming from Mark Files
 
@@ -25,9 +25,9 @@ The extension allows you to mark/unmark files by:
 
 Note that the marked files are stored in the workspace local storage. In case of multi-root workspaces, if you don't save the workspace, the marks will be discarded if the workspace is closed. You can also export the marked files to a file on disk by invoking the `Export marked files to a file` command. For multi-root workspaces, marked files will be exported to individual files located at the root of each opened folder. Marked files exported to disk can be re-imported by naming the export file as `scope.txt`, and using the import feature.
 
-### Mark/Unmark files from contextual menus
+### Mark and unmark files from context menus
 
-![Mark/Unmark files](image/markfile.gif)
+![Marking a file, a folder and a mixed selection from context menus, then unmarking a folder recursively](image/markfile.gif)
 
 ### Import marks from `scope.txt` file
 
