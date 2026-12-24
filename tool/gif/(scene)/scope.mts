@@ -85,7 +85,7 @@ async function play(recorder: GifRecorder): Promise<undefined> {
   await recorder.press('Enter', resultHoldMs)
   await editScopeFile(recorder)
   await runPaletteCommand(recorder, 'reload marked')
-  await recorder.click(
+  await recorder.choose(
     locateNotificationButton(recorder.page, message.button.yes)
   )
   await recorder.moveToRest()
