@@ -25,7 +25,7 @@ async function runMenuCommand(
   const { page } = recorder
   await recorder.click(locateExplorerRow(page, rowName), { button: 'right' })
   await recorder.hold(menuHoldMs)
-  await recorder.click(locateMenuItem(page, command))
+  await recorder.choose(locateMenuItem(page, command))
   await recorder.hold(resultHoldMs)
 }
 
@@ -39,7 +39,7 @@ async function markSelection(recorder: GifRecorder): Promise<undefined> {
   const { page } = recorder
   await recorder.click(locateExplorerRow(page, 'guide.md'))
   await recorder.click(locateExplorerRow(page, 'util'), {
-    modifierList: ['Control'],
+    modifier: 'Control',
   })
   await runMenuCommand(recorder, 'util', 'markFilesPlus.markSelection')
 }
@@ -49,14 +49,14 @@ async function unmarkRecursively(recorder: GifRecorder): Promise<undefined> {
     button: 'right',
   })
   await recorder.hold(menuHoldMs)
-  await recorder.click(
+  await recorder.choose(
     locateMenuItem(
       recorder.page,
       'markFilesPlus.unmarkEveryFileInFolderRecursively'
     )
   )
   await recorder.hold(menuHoldMs)
-  await recorder.click(
+  await recorder.choose(
     locateDialogButton(recorder.page, message.button.unmarkAll)
   )
 }

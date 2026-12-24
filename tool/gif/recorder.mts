@@ -12,7 +12,14 @@ type GifModifier = 'Control'
 type GifClickOption = Readonly<{
   button?: GifMouseButton
   clickCount?: number
-  modifierList?: readonly GifModifier[]
+  modifier?: GifModifier
+}>
+
+type GifBox = Readonly<{
+  height: number
+  left: number
+  top: number
+  width: number
 }>
 
 const half = 0.5
@@ -20,6 +27,12 @@ const half = 0.5
 const moveStepCount = 10
 
 const moveStepMs = 40
+
+const hoverSettleMs = 150
+
+const chooseDwellMs = 1000
+
+const cornerInset = 3
 
 const clickSettleMs = 350
 
@@ -33,15 +46,26 @@ function easeInOut(progress: number): number {
   return half - Math.cos(Math.PI * progress) * half
 }
 
-async function readCenter(locator: Locator): Promise<GifPoint> {
+async function readBox(locator: Locator): Promise<GifBox> {
   await locator.waitFor()
   const box = (await locator.boundingBox()) ?? undefined
   if (box === undefined) {
     throw new Error(message.error.elementHidden(String(locator)))
   }
+  return { height: box.height, left: box.x, top: box.y, width: box.width }
+}
+
+function readCenter(box: GifBox): GifPoint {
   return {
-    left: Math.round(box.x + box.width * half),
-    top: Math.round(box.y + box.height * half),
+    left: Math.round(box.left + box.width * half),
+    top: Math.round(box.top + box.height * half),
+  }
+}
+
+function readCorner(box: GifBox): GifPoint {
+  return {
+    left: Math.round(box.left + box.width - cornerInset),
+    top: Math.round(box.top + box.height - cornerInset),
   }
 }
 
@@ -68,19 +92,19 @@ class GifRecorder {
     return this.#page
   }
 
+  public async choose(locator: Locator): Promise<undefined> {
+    await this.moveTo(readCorner(await readBox(locator)))
+    await this.#page.waitForTimeout(hoverSettleMs)
+    await this.#capture(chooseDwellMs, false)
+    await this.#clickHere({})
+  }
+
   public async click(
     locator: Locator,
     option: GifClickOption = {}
   ): Promise<undefined> {
-    const target = await readCenter(locator)
-    await this.moveTo(target)
-    await locator.click({
-      button: option.button ?? 'left',
-      clickCount: option.clickCount ?? 1,
-      modifiers: [...(option.modifierList ?? [])],
-    })
-    await this.#page.waitForTimeout(clickSettleMs)
-    await this.#capture(clickMs, true)
+    await this.moveTo(readCenter(await readBox(locator)))
+    await this.#clickHere(option)
   }
 
   public async hold(delayMs: number): Promise<undefined> {
@@ -124,6 +148,22 @@ class GifRecorder {
     }
     drawCursor(image, this.#point)
     this.#frameList.push({ delayMs, image })
+  }
+
+  async #clickHere(option: GifClickOption): Promise<undefined> {
+    const { keyboard, mouse } = this.#page
+    if (option.modifier !== undefined) {
+      await keyboard.down(option.modifier)
+    }
+    await mouse.click(this.#point.left, this.#point.top, {
+      button: option.button ?? 'left',
+      clickCount: option.clickCount ?? 1,
+    })
+    if (option.modifier !== undefined) {
+      await keyboard.up(option.modifier)
+    }
+    await this.#page.waitForTimeout(clickSettleMs)
+    await this.#capture(clickMs, true)
   }
 }
 
