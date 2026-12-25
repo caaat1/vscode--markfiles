@@ -1,6 +1,7 @@
 import path from 'node:path'
 import type { Uri } from 'vscode'
 
+import type { ExplorerTarget } from './explorerTarget.ts'
 import type { FolderReach } from './folderReach.ts'
 import { message } from './message.ts'
 
@@ -31,6 +32,19 @@ function describeNoneMarked(place: string, subfolderMarkCount: number): string {
   return message.notice.noneMarked(place)
 }
 
+function describeNoTarget(target: ExplorerTarget): string {
+  const {
+    notice: { noTarget },
+  } = message
+  if (target === 'file') {
+    return noTarget.file
+  }
+  if (target === 'folder') {
+    return noTarget.folder
+  }
+  return noTarget.selection
+}
+
 function describeSelection(uriList: readonly Readonly<Uri>[]): string {
   const [uri] = uriList
   if (uri === undefined || uriList.length !== 1) {
@@ -57,6 +71,7 @@ function describePlace(
 export {
   describeMarkedDirectly,
   describeMarkedWithin,
+  describeNoTarget,
   describeNoneMarked,
   describePlace,
 }

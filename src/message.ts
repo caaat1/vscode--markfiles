@@ -39,6 +39,11 @@ const message = {
     noFile: (place: string): string => `No files ${place}`,
     noFileOnlyInSubfolder: (place: string): string =>
       `No files ${place}, only in its subfolders`,
+    noTarget: {
+      file: 'Select a file in the explorer first',
+      folder: 'Select a folder in the explorer first',
+      selection: 'Select files or folders in the explorer first',
+    },
     noneMarked: (place: string): string => `No files are marked ${place}`,
     noneMarkedOnlyInSubfolder: (place: string): string =>
       `No files are marked ${place}, only in its subfolders`,

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Every command is in the command palette, under `Mark Files Plus`. The commands of the explorer's context menu take what is selected in the explorer when it has the focus, or else the active editor's file.
+- The Marketplace finds the extension by "pin", "pushpin" and similar words.
+
+### Fixed
+
+- Renaming or moving a folder in VS Code keeps the marks on the files under it, in place of losing them.
+
 ## [2.3.1] - 2026-12-24
 
 ### Changed

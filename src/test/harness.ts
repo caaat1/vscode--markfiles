@@ -6,6 +6,7 @@ import {
   type MessageOptions,
   Uri,
   commands,
+  env,
   extensions,
   window,
   workspace,
@@ -49,6 +50,8 @@ class TestHarness {
 
   #root: Uri | undefined
 
+  #selection: readonly string[] | undefined
+
   #storage: Memento | undefined
 
   #window: TestHarnessWindow | undefined
@@ -85,6 +88,7 @@ class TestHarness {
     await commands.executeCommand('markFilesPlus.unmarkEveryFileInWorkspace')
     this.#answer = undefined
     this.#input = undefined
+    this.#selection = undefined
     this.detailList.length = 0
     this.informationList.length = 0
     this.published.length = 0
@@ -102,6 +106,10 @@ class TestHarness {
       this.uriOf(first),
       itemList.map((item) => this.uriOf(item))
     )
+  }
+
+  public select(...itemList: readonly string[]): void {
+    this.#selection = itemList.map((item) => this.uriOf(item).fsPath)
   }
 
   public async start(): Promise<undefined> {
@@ -159,6 +167,10 @@ class TestHarness {
         command: string,
         ...rest: readonly unknown[]
       ): Promise<unknown> => {
+        if (command === 'copyFilePath' && this.#selection !== undefined) {
+          await env.clipboard.writeText(this.#selection.join('\r\n'))
+          return undefined
+        }
         const result: unknown = await executeCommand(command, ...rest)
         this.#record(command, rest)
         return result

@@ -7,6 +7,7 @@ import {
   workspace,
 } from 'vscode'
 
+import { isPathWithin } from './folderPath.ts'
 import { markedPathMapContextKey } from './manifest.ts'
 
 type MarkStoreChangeEvent = EventEmitter<Uri[]>['event']
@@ -75,11 +76,18 @@ class MarkStore {
     source: Readonly<Uri>,
     target: Readonly<Uri>
   ): Promise<undefined> {
-    if (!this.isMarked(source.fsPath)) {
+    const sourcePathList = [...this.#markedPathSet].filter((markedPath) =>
+      isPathWithin(markedPath, source.fsPath)
+    )
+    if (sourcePathList.length === 0) {
       return
     }
-    await this.unmark([source.fsPath])
-    await this.mark([target])
+    await this.unmark(sourcePathList)
+    await this.mark(
+      sourcePathList.map((markedPath) =>
+        Uri.file(`${target.fsPath}${markedPath.slice(source.fsPath.length)}`)
+      )
+    )
   }
 
   public async toggle(uri: Readonly<Uri>): Promise<undefined> {

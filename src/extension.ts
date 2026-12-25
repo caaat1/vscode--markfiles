@@ -8,7 +8,12 @@ import {
 } from 'vscode'
 
 import { BulkMarker } from './bulkMarker.ts'
+import {
+  type ExplorerTarget,
+  readExplorerTargetList,
+} from './explorerTarget.ts'
 import { MarkDecorationProvider } from './fileDecorationProvider.ts'
+import { describeNoTarget } from './describe.ts'
 import type { FolderReach } from './folderReach.ts'
 import { configSection } from './manifest.ts'
 import { MarkStore } from './markStore.ts'
@@ -22,6 +27,7 @@ type ExtensionCommandHandler = (
 type ExtensionExplorerCommand = Readonly<{
   action: 'mark' | 'unmark'
   reach: FolderReach
+  target: ExplorerTarget
 }>
 
 type ExtensionWorkerMap = Readonly<{
@@ -32,30 +38,55 @@ type ExtensionWorkerMap = Readonly<{
 
 const explorerCommandById: Readonly<Record<string, ExtensionExplorerCommand>> =
   {
-    'markFilesPlus.markEveryFileInFolder': { action: 'mark', reach: 'shallow' },
+    'markFilesPlus.markEveryFileInFolder': {
+      action: 'mark',
+      reach: 'shallow',
+      target: 'folder',
+    },
     'markFilesPlus.markEveryFileInFolderRecursively': {
       action: 'mark',
       reach: 'recursive',
+      target: 'folder',
     },
-    'markFilesPlus.markFile': { action: 'mark', reach: 'shallow' },
-    'markFilesPlus.markSelection': { action: 'mark', reach: 'shallow' },
+    'markFilesPlus.markFile': {
+      action: 'mark',
+      reach: 'shallow',
+      target: 'file',
+    },
+    'markFilesPlus.markSelection': {
+      action: 'mark',
+      reach: 'shallow',
+      target: 'selection',
+    },
     'markFilesPlus.markSelectionRecursively': {
       action: 'mark',
       reach: 'recursive',
+      target: 'selection',
     },
     'markFilesPlus.unmarkEveryFileInFolder': {
       action: 'unmark',
       reach: 'shallow',
+      target: 'folder',
     },
     'markFilesPlus.unmarkEveryFileInFolderRecursively': {
       action: 'unmark',
       reach: 'recursive',
+      target: 'folder',
     },
-    'markFilesPlus.unmarkFile': { action: 'unmark', reach: 'shallow' },
-    'markFilesPlus.unmarkSelection': { action: 'unmark', reach: 'shallow' },
+    'markFilesPlus.unmarkFile': {
+      action: 'unmark',
+      reach: 'shallow',
+      target: 'file',
+    },
+    'markFilesPlus.unmarkSelection': {
+      action: 'unmark',
+      reach: 'shallow',
+      target: 'selection',
+    },
     'markFilesPlus.unmarkSelectionRecursively': {
       action: 'unmark',
       reach: 'recursive',
+      target: 'selection',
     },
   }
 
@@ -74,7 +105,7 @@ function readCurrentFile(tab: unknown): Uri | undefined {
   return window.activeTextEditor?.document.uri
 }
 
-function readExplorerSelection(
+function readMenuTargetList(
   clicked: unknown,
   selected: unknown
 ): readonly Uri[] {
@@ -88,11 +119,26 @@ function readExplorerSelection(
   return []
 }
 
+async function readCommandTargetList(
+  menuTargetList: readonly Readonly<Uri>[],
+  target: ExplorerTarget
+): Promise<readonly Readonly<Uri>[]> {
+  if (menuTargetList.length > 0) {
+    return menuTargetList
+  }
+  return await readExplorerTargetList(target)
+}
+
 async function runExplorerCommand(
   bulk: Readonly<BulkMarker>,
-  { action, reach }: ExtensionExplorerCommand,
-  uriList: readonly Readonly<Uri>[]
+  { action, reach, target }: ExtensionExplorerCommand,
+  menuTargetList: readonly Readonly<Uri>[]
 ): Promise<undefined> {
+  const uriList = await readCommandTargetList(menuTargetList, target)
+  if (uriList.length === 0) {
+    await window.showInformationMessage(describeNoTarget(target))
+    return
+  }
   if (action === 'mark') {
     await bulk.markEveryFileIn(uriList, reach)
     return
@@ -140,7 +186,7 @@ function buildCommandHandlerMap({
       await runExplorerCommand(
         bulk,
         explorerCommand,
-        readExplorerSelection(clicked, selected)
+        readMenuTargetList(clicked, selected)
       )
     })
   }

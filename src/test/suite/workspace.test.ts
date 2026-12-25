@@ -7,6 +7,8 @@ import { useTestHarness } from '../harness.ts'
 
 const { button, detail, notice, place, question } = message
 
+const folderRenameTimeoutMs = 10_000
+
 async function renameFile(
   source: Readonly<Uri>,
   target: Readonly<Uri>
@@ -58,4 +60,28 @@ suite('Renaming a marked file', () => {
       await renameFile(after, before)
     }
   })
+})
+
+suite('Renaming a folder', () => {
+  const harness = useTestHarness()
+
+  test('Renaming a folder keeps the marks on every file under it', async () => {
+    const before = harness.uriOf('src')
+    const after = harness.uriOf('moved')
+    await harness.runOn('markEveryFileInFolderRecursively', 'src', 'other')
+    const published = harness.waitForPublished(
+      harness.uriOf('moved/nested/b.txt').fsPath
+    )
+    await renameFile(before, after)
+    try {
+      await published
+      deepStrictEqual(harness.readMarkList(), [
+        'moved/a.txt',
+        'moved/nested/b.txt',
+        'other/e.txt',
+      ])
+    } finally {
+      await renameFile(after, before)
+    }
+  }).timeout(folderRenameTimeoutMs)
 })
