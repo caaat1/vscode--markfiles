@@ -40,6 +40,7 @@ This extension contributes the following settings:
 - `markFilesPlus.colorMarkedFile`: Choose whether to mark files by adding an icon, changing the color of the file name or both.
 - `markFilesPlus.markedFileIcon`: Choose the symbol to use for marked files. Note that the symbol must be a single unicode character.
 - `markFilesPlus.autoloadFromScope`: Choose whether to load marks from `scope.txt` at startup when no file in the workspace is marked. Off by default.
+- `markFilesPlus.showInExplorerMenu`: Choose whether the explorer's context menu shows the commands. On by default. The command palette offers them either way, and switches this setting with `Hide the commands from the explorer's context menu` and `Show the commands in the explorer's context menu`.
 
 The color used to mark files can be changed by modifying the following key in your `settings.json` file:
 
