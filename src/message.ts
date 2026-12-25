@@ -35,6 +35,8 @@ const message = {
   notice: {
     allMarked: (place: string): string =>
       `All files ${place} are marked already`,
+    hiddenFromExplorerMenu:
+      'The commands stay in the command palette, under Mark Files Plus',
     loadedFromScopeFile: 'Loaded marked files from scope file(s)',
     noFile: (place: string): string => `No files ${place}`,
     noFileOnlyInSubfolder: (place: string): string =>

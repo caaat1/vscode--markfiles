@@ -5,6 +5,7 @@ import { type Extension, commands, extensions } from 'vscode'
 
 import {
   configSection,
+  explorerMenuContextKey,
   extensionId,
   markedFileColorId,
   markedPathMapContextKey,
@@ -14,7 +15,7 @@ import { isObject } from '../object.ts'
 type ManifestMenuItem = Readonly<{ command: string; when?: string }>
 
 type ManifestMenuMap = Readonly<{
-  commandPalette?: readonly ManifestMenuItem[]
+  commandPalette: readonly ManifestMenuItem[]
   'explorer/context': readonly ManifestMenuItem[]
 }>
 
@@ -224,7 +225,6 @@ suite('Manifest', () => {
       .filter(({ category }) => category !== displayName)
       .map(({ command }) => command)
     deepStrictEqual(unnamed, [])
-    deepStrictEqual(contributes.menus.commandPalette ?? [], [])
   })
 
   test('Every setting the manifest contributes is in the section the code reads', () => {
@@ -253,6 +253,24 @@ suite('Manifest', () => {
   })
 })
 
+suite('Manifest: the command palette', () => {
+  const { contributes } = readManifest()
+
+  test('The command palette hides only the menu command that would change nothing', () => {
+    const hiddenListByState = [true, false].map((isShown) =>
+      contributes.menus.commandPalette
+        .filter(
+          ({ when }) => !isWhenTrue(when, { [explorerMenuContextKey]: isShown })
+        )
+        .map(({ command }) => command)
+    )
+    deepStrictEqual(hiddenListByState, [
+      ['markFilesPlus.showInExplorerMenu'],
+      ['markFilesPlus.hideFromExplorerMenu'],
+    ])
+  })
+})
+
 suite("Manifest: the explorer's context menu", () => {
   const {
     contributes: { menus },
@@ -275,10 +293,21 @@ suite("Manifest: the explorer's context menu", () => {
       Object.entries(contextBySituation).map(([situation, context]) => [
         situation,
         explorerMenu
-          .filter(({ when }) => isWhenTrue(when, context))
+          .filter(({ when }) =>
+            isWhenTrue(when, { ...context, [explorerMenuContextKey]: true })
+          )
           .map(({ command }) => command),
       ])
     )
     deepStrictEqual(offered, offeredCommandListBySituation)
+  })
+
+  test("The explorer's context menu offers nothing once the commands are hidden", () => {
+    const offered = Object.values(contextBySituation).flatMap((context) =>
+      explorerMenu.filter(({ when }) =>
+        isWhenTrue(when, { ...context, [explorerMenuContextKey]: false })
+      )
+    )
+    deepStrictEqual(offered, [])
   })
 })

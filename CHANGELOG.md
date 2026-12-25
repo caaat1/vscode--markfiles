@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Every command is in the command palette, under `Mark Files Plus`. The commands of the explorer's context menu take what is selected in the explorer when it has the focus, or else the active editor's file.
+- The explorer's context menu can do without the commands: `Hide the commands from the explorer's context menu` and `Show the commands in the explorer's context menu`, in the command palette, switch the new setting `markFilesPlus.showInExplorerMenu`, on by default.
 - The Marketplace finds the extension by "pin", "pushpin" and similar words.
 
 ### Fixed

@@ -117,59 +117,79 @@
         "category": "Mark Files Plus",
         "command": "markFilesPlus.unmarkEveryFileInWorkspace",
         "title": "Unmark all files in the workspace"
+      },
+      {
+        "category": "Mark Files Plus",
+        "command": "markFilesPlus.showInExplorerMenu",
+        "title": "Show the commands in the explorer's context menu"
+      },
+      {
+        "category": "Mark Files Plus",
+        "command": "markFilesPlus.hideFromExplorerMenu",
+        "title": "Hide the commands from the explorer's context menu"
       }
     ],
     "menus": {
+      "commandPalette": [
+        {
+          "command": "markFilesPlus.hideFromExplorerMenu",
+          "when": "config.markFilesPlus.showInExplorerMenu"
+        },
+        {
+          "command": "markFilesPlus.showInExplorerMenu",
+          "when": "!config.markFilesPlus.showInExplorerMenu"
+        }
+      ],
       "explorer/context": [
         {
           "command": "markFilesPlus.markFile",
           "group": "Mark/Unmark file@1",
-          "when": "!listMultiSelection && !explorerResourceIsFolder && resourcePath not in markFilesPlus.markedPathMap"
+          "when": "config.markFilesPlus.showInExplorerMenu && !listMultiSelection && !explorerResourceIsFolder && resourcePath not in markFilesPlus.markedPathMap"
         },
         {
           "command": "markFilesPlus.unmarkFile",
           "group": "Mark/Unmark file@2",
-          "when": "!listMultiSelection && !explorerResourceIsFolder && resourcePath in markFilesPlus.markedPathMap"
+          "when": "config.markFilesPlus.showInExplorerMenu && !listMultiSelection && !explorerResourceIsFolder && resourcePath in markFilesPlus.markedPathMap"
         },
         {
           "command": "markFilesPlus.markEveryFileInFolder",
           "group": "Mark/Unmark file@3",
-          "when": "!listMultiSelection && explorerResourceIsFolder"
+          "when": "config.markFilesPlus.showInExplorerMenu && !listMultiSelection && explorerResourceIsFolder"
         },
         {
           "command": "markFilesPlus.markEveryFileInFolderRecursively",
           "group": "Mark/Unmark file@4",
-          "when": "!listMultiSelection && explorerResourceIsFolder"
+          "when": "config.markFilesPlus.showInExplorerMenu && !listMultiSelection && explorerResourceIsFolder"
         },
         {
           "command": "markFilesPlus.unmarkEveryFileInFolder",
           "group": "Mark/Unmark file@5",
-          "when": "!listMultiSelection && explorerResourceIsFolder"
+          "when": "config.markFilesPlus.showInExplorerMenu && !listMultiSelection && explorerResourceIsFolder"
         },
         {
           "command": "markFilesPlus.unmarkEveryFileInFolderRecursively",
           "group": "Mark/Unmark file@6",
-          "when": "!listMultiSelection && explorerResourceIsFolder"
+          "when": "config.markFilesPlus.showInExplorerMenu && !listMultiSelection && explorerResourceIsFolder"
         },
         {
           "command": "markFilesPlus.markSelection",
           "group": "Mark/Unmark file@7",
-          "when": "listMultiSelection"
+          "when": "config.markFilesPlus.showInExplorerMenu && listMultiSelection"
         },
         {
           "command": "markFilesPlus.markSelectionRecursively",
           "group": "Mark/Unmark file@8",
-          "when": "listMultiSelection"
+          "when": "config.markFilesPlus.showInExplorerMenu && listMultiSelection"
         },
         {
           "command": "markFilesPlus.unmarkSelection",
           "group": "Mark/Unmark file@9",
-          "when": "listMultiSelection"
+          "when": "config.markFilesPlus.showInExplorerMenu && listMultiSelection"
         },
         {
           "command": "markFilesPlus.unmarkSelectionRecursively",
           "group": "Mark/Unmark file@10",
-          "when": "listMultiSelection"
+          "when": "config.markFilesPlus.showInExplorerMenu && listMultiSelection"
         }
       ],
       "editor/title/context": [
@@ -218,6 +238,11 @@
         "markFilesPlus.autoloadFromScope": {
           "type": "boolean",
           "description": "Specifies whether to automatically try loading marked files from the scope file in case no files are marked in the current workspace"
+        },
+        "markFilesPlus.showInExplorerMenu": {
+          "type": "boolean",
+          "default": true,
+          "description": "Choose whether the explorer's context menu shows the commands. The command palette offers them either way"
         }
       }
     }

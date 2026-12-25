@@ -14,6 +14,7 @@ import {
 } from './explorerTarget.ts'
 import { MarkDecorationProvider } from './fileDecorationProvider.ts'
 import { describeNoTarget } from './describe.ts'
+import { hideFromExplorerMenu, showInExplorerMenu } from './explorerMenu.ts'
 import type { FolderReach } from './folderReach.ts'
 import { configSection } from './manifest.ts'
 import { MarkStore } from './markStore.ts'
@@ -175,8 +176,10 @@ function buildCommandHandlerMap({
   }
   const handlerMap = new Map<string, ExtensionCommandHandler>([
     ['markFilesPlus.exportToScopeFile', exportToScopeFile],
+    ['markFilesPlus.hideFromExplorerMenu', hideFromExplorerMenu],
     ['markFilesPlus.markUnmarkActiveFile', toggleActiveFile],
     ['markFilesPlus.reloadFromScopeFile', reloadFromScopeFile],
+    ['markFilesPlus.showInExplorerMenu', showInExplorerMenu],
     ['markFilesPlus.unmarkEveryFileInWorkspace', unmarkEveryFileInWorkspace],
   ])
   for (const [command, explorerCommand] of Object.entries(
