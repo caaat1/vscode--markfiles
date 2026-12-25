@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-25
+
 ### Added
 
 - The Marked Files view, in the explorer's side bar, lists the marked files as a folder tree, to open or unmark them from there. It starts collapsed. `Hide the Marked Files view` and `Show the Marked Files view`, in the command palette, switch the new setting `markFilesPlus.showMarkedFileView`, on by default.
@@ -152,7 +154,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.0] - 2023-03-12
 
-[Unreleased]: https://github.com/caaat1/vscode--markfiles/compare/v2.4.0...HEAD
+[Unreleased]: https://github.com/caaat1/vscode--markfiles/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/caaat1/vscode--markfiles/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/caaat1/vscode--markfiles/compare/v2.3.1...v2.4.0
 [2.3.1]: https://github.com/caaat1/vscode--markfiles/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/caaat1/vscode--markfiles/compare/v2.2.0...v2.3.0
