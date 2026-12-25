@@ -36,105 +36,77 @@
   "contributes": {
     "commands": [
       {
+        "category": "Mark Files Plus",
         "command": "markFilesPlus.markUnmarkActiveFile",
         "title": "Mark/Unmark current file"
       },
       {
+        "category": "Mark Files Plus",
         "command": "markFilesPlus.reloadFromScopeFile",
         "title": "Reload marked files from scope file"
       },
       {
+        "category": "Mark Files Plus",
         "command": "markFilesPlus.exportToScopeFile",
         "title": "Export marked files to a file"
       },
       {
+        "category": "Mark Files Plus",
         "command": "markFilesPlus.markFile",
         "title": "Mark file"
       },
       {
+        "category": "Mark Files Plus",
         "command": "markFilesPlus.unmarkFile",
         "title": "Unmark file"
       },
       {
+        "category": "Mark Files Plus",
         "command": "markFilesPlus.markEveryFileInFolder",
         "title": "Mark all files in the folder"
       },
       {
+        "category": "Mark Files Plus",
         "command": "markFilesPlus.markEveryFileInFolderRecursively",
         "title": "Mark all files in the folder recursively"
       },
       {
+        "category": "Mark Files Plus",
         "command": "markFilesPlus.unmarkEveryFileInFolder",
         "title": "Unmark all files in the folder"
       },
       {
+        "category": "Mark Files Plus",
         "command": "markFilesPlus.unmarkEveryFileInFolderRecursively",
         "title": "Unmark all files in the folder recursively"
       },
       {
+        "category": "Mark Files Plus",
         "command": "markFilesPlus.markSelection",
         "title": "Mark selected items"
       },
       {
+        "category": "Mark Files Plus",
         "command": "markFilesPlus.markSelectionRecursively",
         "title": "Mark selected items recursively"
       },
       {
+        "category": "Mark Files Plus",
         "command": "markFilesPlus.unmarkSelection",
         "title": "Unmark selected items"
       },
       {
+        "category": "Mark Files Plus",
         "command": "markFilesPlus.unmarkSelectionRecursively",
         "title": "Unmark selected items recursively"
       },
       {
+        "category": "Mark Files Plus",
         "command": "markFilesPlus.unmarkEveryFileInWorkspace",
         "title": "Unmark all files in the workspace"
       }
     ],
     "menus": {
-      "commandPalette": [
-        {
-          "command": "markFilesPlus.markFile",
-          "when": "false"
-        },
-        {
-          "command": "markFilesPlus.unmarkFile",
-          "when": "false"
-        },
-        {
-          "command": "markFilesPlus.markEveryFileInFolder",
-          "when": "false"
-        },
-        {
-          "command": "markFilesPlus.markEveryFileInFolderRecursively",
-          "when": "false"
-        },
-        {
-          "command": "markFilesPlus.unmarkEveryFileInFolder",
-          "when": "false"
-        },
-        {
-          "command": "markFilesPlus.unmarkEveryFileInFolderRecursively",
-          "when": "false"
-        },
-        {
-          "command": "markFilesPlus.markSelection",
-          "when": "false"
-        },
-        {
-          "command": "markFilesPlus.markSelectionRecursively",
-          "when": "false"
-        },
-        {
-          "command": "markFilesPlus.unmarkSelection",
-          "when": "false"
-        },
-        {
-          "command": "markFilesPlus.unmarkSelectionRecursively",
-          "when": "false"
-        }
-      ],
       "explorer/context": [
         {
           "command": "markFilesPlus.markFile",

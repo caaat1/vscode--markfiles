@@ -14,13 +14,13 @@ import { isObject } from '../object.ts'
 type ManifestMenuItem = Readonly<{ command: string; when?: string }>
 
 type ManifestMenuMap = Readonly<{
-  commandPalette: readonly ManifestMenuItem[]
+  commandPalette?: readonly ManifestMenuItem[]
   'explorer/context': readonly ManifestMenuItem[]
 }>
 
 type ManifestContributes = Readonly<{
   colors: readonly Readonly<{ id: string }>[]
-  commands: readonly Readonly<{ command: string }>[]
+  commands: readonly Readonly<{ category?: string; command: string }>[]
   configuration: Readonly<{ properties: Readonly<Record<string, unknown>> }>
   menus: ManifestMenuMap
 }>
@@ -28,6 +28,7 @@ type ManifestContributes = Readonly<{
 type Manifest = Readonly<{
   contributes: ManifestContributes
   dependencies: Readonly<Record<string, string>>
+  displayName: string
   files: readonly string[]
   name: string
   publisher: string
@@ -110,6 +111,7 @@ function isManifest(value: unknown): value is Manifest {
     isObject(value) &&
     Object.hasOwn(value, 'contributes') &&
     Object.hasOwn(value, 'dependencies') &&
+    Object.hasOwn(value, 'displayName') &&
     Object.hasOwn(value, 'files') &&
     Object.hasOwn(value, 'name') &&
     Object.hasOwn(value, 'publisher')
@@ -201,7 +203,8 @@ function readManifest(): Manifest {
 }
 
 suite('Manifest', () => {
-  const { contributes, dependencies, files, name, publisher } = readManifest()
+  const { contributes, dependencies, displayName, files, name, publisher } =
+    readManifest()
 
   test('The manifest names the extension the code looks up', () => {
     deepStrictEqual(`${publisher}.${name}`, extensionId)
@@ -214,6 +217,14 @@ suite('Manifest', () => {
       .map(({ command }) => command)
       .filter((command) => !registered.has(command))
     deepStrictEqual(unregistered, [])
+  })
+
+  test("The command palette offers every command under the extension's name", () => {
+    const unnamed = contributes.commands
+      .filter(({ category }) => category !== displayName)
+      .map(({ command }) => command)
+    deepStrictEqual(unnamed, [])
+    deepStrictEqual(contributes.menus.commandPalette ?? [], [])
   })
 
   test('Every setting the manifest contributes is in the section the code reads', () => {
@@ -246,19 +257,7 @@ suite("Manifest: the explorer's context menu", () => {
   const {
     contributes: { menus },
   } = readManifest()
-  const { commandPalette, 'explorer/context': explorerMenu } = menus
-
-  test("Every command in the explorer's context menu is hidden from the command palette", () => {
-    const hidden = new Set(
-      commandPalette
-        .filter(({ when }) => when === 'false')
-        .map(({ command }) => command)
-    )
-    const shown = explorerMenu
-      .map(({ command }) => command)
-      .filter((command) => !hidden.has(command))
-    deepStrictEqual(shown, [])
-  })
+  const { 'explorer/context': explorerMenu } = menus
 
   test("The explorer's context menu checks marks in the context key the code publishes", () => {
     const keyList = explorerMenu.flatMap(({ when = '' }) =>
