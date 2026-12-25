@@ -1,6 +1,6 @@
 # Mark Files Plus
 
-**Mark Files Plus** marks files in the file explorer one by one, by folder, or by any mix of selected files and folders. It is a fork of [Mark Files](https://marketplace.visualstudio.com/items?itemName=vquelque.markfiles) by vquelque, adding commands that mark or unmark all files in a folder or in a selection, with or without subfolders.
+**Mark Files Plus** marks files in the file explorer with a push pin 📌, or a symbol or color you choose: one by one, by folder, or by any mix of selected files and folders. It is a fork of [Mark Files](https://marketplace.visualstudio.com/items?itemName=vquelque.markfiles) by vquelque, adding commands that mark or unmark all files in a folder or in a selection, with or without subfolders.
 
 ## Coming from Mark Files
 
@@ -21,7 +21,7 @@ The extension allows you to mark/unmark files by:
   When a folder is among the items, a confirmation is asked whenever existing marks would be lost.
 
 - Right clicking on an editor tab and selecting `Mark/Unmark current file` from the context menu, for that tab's file.
-- Running `Unmark all files in the workspace` from the command palette.
+- Running any of these commands from the command palette, where they are listed under `Mark Files Plus`, along with `Unmark all files in the workspace`. The explorer's commands take what is selected in the explorer when it has the focus, or else the active editor's file. To read the selection they use VS Code's own Copy Path, then put the clipboard's text back; anything else on the clipboard, such as an image, is lost.
 
 Note that the marked files are stored in the workspace local storage. In case of multi-root workspaces, if you don't save the workspace, the marks will be discarded if the workspace is closed. You can also export the marked files to a file on disk by invoking the `Export marked files to a file` command. For multi-root workspaces, marked files will be exported to individual files located at the root of each opened folder. Marked files exported to disk can be re-imported by naming the export file as `scope.txt`, and using the import feature.
 
