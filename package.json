@@ -2,7 +2,7 @@
   "name": "mark-files-plus",
   "displayName": "Mark Files Plus",
   "description": "Mark files in the explorer with a push pin, one by one, by folder, or by any mix of selected files and folders. A fork of Mark Files.",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "publisher": "fibber",
   "engines": {
     "node": ">=22.15.1",
