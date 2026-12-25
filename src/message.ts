@@ -51,7 +51,7 @@ const message = {
     allMarked: (place: string): string =>
       `All files ${place} are marked already`,
     hiddenFromExplorerMenu:
-      'The commands stay in the command palette, under Mark Files Plus',
+      'The commands stay in the command palette, under Mark & Pin Files',
     hiddenMarkedFileView:
       'To bring the view back, run Show the Marked Files view ' +
       'from the command palette',
@@ -85,7 +85,7 @@ const message = {
       unmarked: (count: number, place: string): string =>
         `Unmarked ${describeFileCount(count)} ${place}`,
     },
-    name: 'Mark Files Plus',
+    name: 'Mark & Pin Files',
   },
   place: {
     named: (name: string): string => `in ${name}`,

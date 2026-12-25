@@ -1,10 +1,10 @@
-# Mark Files Plus
+# Mark & Pin Files
 
-**Mark Files Plus** marks files in the file explorer with a push pin 📌, or a symbol or color you choose: one by one, by folder, or by any mix of selected files and folders. It is a fork of [Mark Files](https://marketplace.visualstudio.com/items?itemName=vquelque.markfiles) by vquelque, adding commands that mark or unmark all files in a folder or in a selection, with or without subfolders.
+**Mark & Pin Files** marks files in the file explorer with a push pin 📌, or a symbol or color you choose: one by one, by folder, or by any mix of selected files and folders. It is a fork of [Mark Files](https://marketplace.visualstudio.com/items?itemName=vquelque.markfiles) by vquelque, adding commands that mark or unmark all files in a folder or in a selection, with or without subfolders. It was called Mark Files Plus until version 2.5.0; its settings and your marks stay as they were.
 
 ## Coming from Mark Files
 
-- Marks don't carry over, as each extension keeps its own. To bring them along, run `Export marked files to a file` in Mark Files and keep the name `scope`; then disable Mark Files, and run `Reload marked files from scope file` in Mark Files Plus.
+- Marks don't carry over, as each extension keeps its own. To bring them along, run `Export marked files to a file` in Mark Files and keep the name `scope`; then disable Mark Files, and run `Reload marked files from scope file` in Mark & Pin Files.
 - Disable or uninstall Mark Files, so only one extension marks your files.
 - Settings moved from `markfiles.` to `markFilesPlus.`.
 
@@ -21,7 +21,7 @@ The extension allows you to mark/unmark files by:
   When a folder is among the items, a confirmation is asked whenever existing marks would be lost.
 
 - Right clicking on an editor tab and selecting `Mark/Unmark current file` from the context menu, for that tab's file.
-- Running any of these commands from the command palette, where they are listed under `Mark Files Plus`, along with `Unmark all files in the workspace`. The explorer's commands take what is selected in the explorer when it has the focus, or else the active editor's file. To read the selection they use VS Code's own Copy Path, then put the clipboard's text back; anything else on the clipboard, such as an image, is lost.
+- Running any of these commands from the command palette, where they are listed under `Mark & Pin Files`, along with `Unmark all files in the workspace`. The explorer's commands take what is selected in the explorer when it has the focus, or else the active editor's file. To read the selection they use VS Code's own Copy Path, then put the clipboard's text back; anything else on the clipboard, such as an image, is lost.
 
 The Marked Files view, in the explorer's side bar, lists the marked files as a folder tree, with their number in its title. Click a file to open it; the button beside a file or a folder unmarks it. When you don't need the view, hide it with `Hide the Marked Files view`, in the view's `…` menu or the command palette, and bring it back with `Show the Marked Files view`.
 

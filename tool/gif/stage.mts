@@ -37,7 +37,7 @@ const demoFileList = [
   ['doc/faq.md', '# FAQ\n\n**Can I change an order?** Until it ships.\n'],
   ['doc/guide.md', '# Guide\n\nAdd an item to the cart, then check out.\n'],
   ['package.json', '{\n  "name": "demo",\n  "private": true\n}\n'],
-  ['readme.md', '# Demo\n\nA small shop, for showing Mark Files Plus.\n'],
+  ['readme.md', '# Demo\n\nA small shop, for showing Mark & Pin Files.\n'],
   [
     'src/cart/cart.ts',
     'export type Cart = { itemList: string[] }\n\n' +
