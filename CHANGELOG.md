@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The Marked Files view, in the explorer's side bar, lists the marked files as a folder tree, to open or unmark them from there. It starts collapsed. `Hide the Marked Files view` and `Show the Marked Files view`, in the command palette, switch the new setting `markFilesPlus.showMarkedFileView`, on by default.
+
+### Fixed
+
+- `Unmark file` unmarks a file deleted since, in place of failing.
+
 ## [2.4.0] - 2026-12-25
 
 ### Added

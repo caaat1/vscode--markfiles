@@ -34,13 +34,6 @@ async function findEveryFileIn(
   return fileByPath.values().toArray()
 }
 
-async function hasFolder(uriList: readonly Readonly<Uri>[]): Promise<boolean> {
-  const statList = await Promise.all(
-    uriList.map(async (uri) => await workspace.fs.stat(uri))
-  )
-  return statList.some(({ type }) => isFolderType(type))
-}
-
 async function isExisting(uri: Readonly<Uri>): Promise<boolean> {
   try {
     await workspace.fs.stat(uri)
@@ -48,6 +41,21 @@ async function isExisting(uri: Readonly<Uri>): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+async function isExistingFolder(uri: Readonly<Uri>): Promise<boolean> {
+  if (!(await isExisting(uri))) {
+    return false
+  }
+  const { type } = await workspace.fs.stat(uri)
+  return isFolderType(type)
+}
+
+async function hasFolder(uriList: readonly Readonly<Uri>[]): Promise<boolean> {
+  const answerList = await Promise.all(
+    uriList.map(async (uri) => await isExistingFolder(uri))
+  )
+  return answerList.includes(true)
 }
 
 export { findEveryFileIn, hasFolder, isExisting }

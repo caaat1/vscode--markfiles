@@ -61,6 +61,7 @@
       {
         "category": "Mark Files Plus",
         "command": "markFilesPlus.exportToScopeFile",
+        "icon": "$(export)",
         "title": "Export marked files to a file"
       },
       {
@@ -71,6 +72,7 @@
       {
         "category": "Mark Files Plus",
         "command": "markFilesPlus.unmarkFile",
+        "icon": "$(close)",
         "title": "Unmark file"
       },
       {
@@ -91,6 +93,7 @@
       {
         "category": "Mark Files Plus",
         "command": "markFilesPlus.unmarkEveryFileInFolderRecursively",
+        "icon": "$(close)",
         "title": "Unmark all files in the folder recursively"
       },
       {
@@ -116,6 +119,7 @@
       {
         "category": "Mark Files Plus",
         "command": "markFilesPlus.unmarkEveryFileInWorkspace",
+        "icon": "$(clear-all)",
         "title": "Unmark all files in the workspace"
       },
       {
@@ -127,6 +131,16 @@
         "category": "Mark Files Plus",
         "command": "markFilesPlus.hideFromExplorerMenu",
         "title": "Hide the commands from the explorer's context menu"
+      },
+      {
+        "category": "Mark Files Plus",
+        "command": "markFilesPlus.showMarkedFileView",
+        "title": "Show the Marked Files view"
+      },
+      {
+        "category": "Mark Files Plus",
+        "command": "markFilesPlus.hideMarkedFileView",
+        "title": "Hide the Marked Files view"
       }
     ],
     "menus": {
@@ -138,6 +152,14 @@
         {
           "command": "markFilesPlus.showInExplorerMenu",
           "when": "!config.markFilesPlus.showInExplorerMenu"
+        },
+        {
+          "command": "markFilesPlus.hideMarkedFileView",
+          "when": "config.markFilesPlus.showMarkedFileView"
+        },
+        {
+          "command": "markFilesPlus.showMarkedFileView",
+          "when": "!config.markFilesPlus.showMarkedFileView"
         }
       ],
       "explorer/context": [
@@ -197,6 +219,45 @@
           "command": "markFilesPlus.markUnmarkActiveFile",
           "group": "Mark/Unmark file"
         }
+      ],
+      "view/title": [
+        {
+          "command": "markFilesPlus.exportToScopeFile",
+          "group": "navigation@1",
+          "when": "view == markFilesPlus.markedFileView"
+        },
+        {
+          "command": "markFilesPlus.unmarkEveryFileInWorkspace",
+          "group": "navigation@2",
+          "when": "view == markFilesPlus.markedFileView"
+        },
+        {
+          "command": "markFilesPlus.hideMarkedFileView",
+          "group": "view@1",
+          "when": "view == markFilesPlus.markedFileView"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "markFilesPlus.unmarkFile",
+          "group": "inline",
+          "when": "view == markFilesPlus.markedFileView && viewItem == markedFile"
+        },
+        {
+          "command": "markFilesPlus.unmarkFile",
+          "group": "unmark@1",
+          "when": "view == markFilesPlus.markedFileView && viewItem == markedFile"
+        },
+        {
+          "command": "markFilesPlus.unmarkEveryFileInFolderRecursively",
+          "group": "inline",
+          "when": "view == markFilesPlus.markedFileView && viewItem == markedFolder"
+        },
+        {
+          "command": "markFilesPlus.unmarkEveryFileInFolderRecursively",
+          "group": "unmark@1",
+          "when": "view == markFilesPlus.markedFileView && viewItem == markedFolder"
+        }
       ]
     },
     "colors": [
@@ -243,9 +304,30 @@
           "type": "boolean",
           "default": true,
           "description": "Choose whether the explorer's context menu shows the commands. The command palette offers them either way"
+        },
+        "markFilesPlus.showMarkedFileView": {
+          "type": "boolean",
+          "default": true,
+          "description": "Choose whether the explorer's side bar has the Marked Files view, a folder tree of the marked files"
         }
       }
-    }
+    },
+    "views": {
+      "explorer": [
+        {
+          "id": "markFilesPlus.markedFileView",
+          "name": "Marked Files",
+          "visibility": "collapsed",
+          "when": "config.markFilesPlus.showMarkedFileView"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "contents": "No files are marked.",
+        "view": "markFilesPlus.markedFileView"
+      }
+    ]
   },
   "scripts": {
     "compile": "tsc -p tsconfig.build.json",

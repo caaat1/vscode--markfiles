@@ -37,6 +37,9 @@ const message = {
       `All files ${place} are marked already`,
     hiddenFromExplorerMenu:
       'The commands stay in the command palette, under Mark Files Plus',
+    hiddenMarkedFileView:
+      'To bring the view back, run Show the Marked Files view ' +
+      'from the command palette',
     loadedFromScopeFile: 'Loaded marked files from scope file(s)',
     noFile: (place: string): string => `No files ${place}`,
     noFileOnlyInSubfolder: (place: string): string =>
@@ -83,6 +86,10 @@ const message = {
   },
   tooltip: {
     marked: 'This file is marked',
+  },
+  view: {
+    open: 'Open file',
+    title: (count: number): string => `Marked Files (${String(count)})`,
   },
 } as const
 
