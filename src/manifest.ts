@@ -10,6 +10,14 @@ const extensionId = 'fibber.mark-files-plus'
 
 const markedFileColorId = `${configSection}.markedFileColor`
 
+const markedFileViewId = `${configSection}.markedFileView`
+
+const markedFileViewSettingName = 'showMarkedFileView'
+
+const markedFileViewSettingId = `${configSection}.${markedFileViewSettingName}`
+
+const markedFileViewContextKey = `config.${markedFileViewSettingId}`
+
 const markedPathMapContextKey = `${configSection}.markedPathMap`
 
 export {
@@ -18,5 +26,8 @@ export {
   explorerMenuSettingName,
   extensionId,
   markedFileColorId,
+  markedFileViewContextKey,
+  markedFileViewId,
+  markedFileViewSettingName,
   markedPathMapContextKey,
 }

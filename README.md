@@ -23,6 +23,8 @@ The extension allows you to mark/unmark files by:
 - Right clicking on an editor tab and selecting `Mark/Unmark current file` from the context menu, for that tab's file.
 - Running any of these commands from the command palette, where they are listed under `Mark Files Plus`, along with `Unmark all files in the workspace`. The explorer's commands take what is selected in the explorer when it has the focus, or else the active editor's file. To read the selection they use VS Code's own Copy Path, then put the clipboard's text back; anything else on the clipboard, such as an image, is lost.
 
+The Marked Files view, in the explorer's side bar, lists the marked files as a folder tree, with their number in its title. Click a file to open it; the button beside a file or a folder unmarks it. When you don't need the view, hide it with `Hide the Marked Files view`, in the view's `…` menu or the command palette, and bring it back with `Show the Marked Files view`.
+
 Note that the marked files are stored in the workspace local storage. In case of multi-root workspaces, if you don't save the workspace, the marks will be discarded if the workspace is closed. You can also export the marked files to a file on disk by invoking the `Export marked files to a file` command. For multi-root workspaces, marked files will be exported to individual files located at the root of each opened folder. Marked files exported to disk can be re-imported by naming the export file as `scope.txt`, and using the import feature.
 
 ### Mark and unmark files from the explorer's context menu
@@ -41,6 +43,7 @@ This extension contributes the following settings:
 - `markFilesPlus.markedFileIcon`: Choose the symbol to use for marked files. Note that the symbol must be a single unicode character.
 - `markFilesPlus.autoloadFromScope`: Choose whether to load marks from `scope.txt` at startup when no file in the workspace is marked. Off by default.
 - `markFilesPlus.showInExplorerMenu`: Choose whether the explorer's context menu shows the commands. On by default. The command palette offers them either way, and switches this setting with `Hide the commands from the explorer's context menu` and `Show the commands in the explorer's context menu`.
+- `markFilesPlus.showMarkedFileView`: Choose whether the explorer's side bar has the Marked Files view. On by default.
 
 The color used to mark files can be changed by modifying the following key in your `settings.json` file:
 

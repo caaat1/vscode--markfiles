@@ -8,11 +8,15 @@ import {
   explorerMenuContextKey,
   extensionId,
   markedFileColorId,
+  markedFileViewContextKey,
+  markedFileViewId,
   markedPathMapContextKey,
 } from '../../manifest.ts'
 import { isObject } from '../object.ts'
 
 type ManifestMenuItem = Readonly<{ command: string; when?: string }>
+
+type ManifestView = Readonly<{ id: string; when?: string }>
 
 type ManifestMenuMap = Readonly<{
   commandPalette: readonly ManifestMenuItem[]
@@ -24,6 +28,7 @@ type ManifestContributes = Readonly<{
   commands: readonly Readonly<{ category?: string; command: string }>[]
   configuration: Readonly<{ properties: Readonly<Record<string, unknown>> }>
   menus: ManifestMenuMap
+  views: Readonly<{ explorer: readonly ManifestView[] }>
 }>
 
 type Manifest = Readonly<{
@@ -253,20 +258,38 @@ suite('Manifest', () => {
   })
 })
 
+suite('Manifest: the Marked Files view', () => {
+  const { contributes } = readManifest()
+
+  test('The manifest contributes the view the code fills, under its setting', () => {
+    deepStrictEqual(
+      contributes.views.explorer.map(({ id, when }) => [id, when]),
+      [[markedFileViewId, markedFileViewContextKey]]
+    )
+  })
+})
+
 suite('Manifest: the command palette', () => {
   const { contributes } = readManifest()
 
-  test('The command palette hides only the menu command that would change nothing', () => {
+  test('The command palette hides only the switch commands that would change nothing', () => {
     const hiddenListByState = [true, false].map((isShown) =>
       contributes.menus.commandPalette
         .filter(
-          ({ when }) => !isWhenTrue(when, { [explorerMenuContextKey]: isShown })
+          ({ when }) =>
+            !isWhenTrue(when, {
+              [explorerMenuContextKey]: isShown,
+              [markedFileViewContextKey]: isShown,
+            })
         )
         .map(({ command }) => command)
     )
     deepStrictEqual(hiddenListByState, [
-      ['markFilesPlus.showInExplorerMenu'],
-      ['markFilesPlus.hideFromExplorerMenu'],
+      ['markFilesPlus.showInExplorerMenu', 'markFilesPlus.showMarkedFileView'],
+      [
+        'markFilesPlus.hideFromExplorerMenu',
+        'markFilesPlus.hideMarkedFileView',
+      ],
     ])
   })
 })
