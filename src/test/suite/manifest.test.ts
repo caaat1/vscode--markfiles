@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok } from 'node:assert/strict'
+import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { type Extension, commands, extensions } from 'vscode'
@@ -8,10 +8,13 @@ import {
   explorerMenuContextKey,
   extensionId,
   markedFileColorId,
+  markedFileIconSettingName,
   markedFileViewContextKey,
   markedFileViewId,
   markedPathMapContextKey,
 } from '../../manifest.ts'
+import { describeIconProblem } from '../../markedFileIcon.ts'
+import { message } from '../../message.ts'
 import { isObject } from '../object.ts'
 
 type ManifestMenuItem = Readonly<{ command: string; when?: string }>
@@ -41,6 +44,23 @@ type Manifest = Readonly<{
 }>
 
 type WhenContext = Readonly<Record<string, unknown>>
+
+const iconSampleList = [
+  '📌',
+  '●',
+  'M',
+  'OK',
+  '✅✅',
+  '⚠️',
+  '👍🏽',
+  '👨‍💻',
+  '1️⃣',
+  '🇳🇱',
+  '',
+  '  ',
+  'abc',
+  '✅✅✅',
+]
 
 const file = '/workspace/src/a.txt'
 
@@ -255,6 +275,46 @@ suite('Manifest', () => {
       (dependency) => !files.includes(`node_modules/${dependency}/`)
     )
     deepStrictEqual(unshipped, [])
+  })
+})
+
+suite('Manifest: the symbol for marked files', () => {
+  const { contributes } = readManifest()
+
+  test('The setting explains a refused symbol as the command does', () => {
+    const setting: unknown = Reflect.get(
+      contributes.configuration.properties,
+      `${configSection}.${markedFileIconSettingName}`
+    )
+    ok(isObject(setting))
+    strictEqual(
+      Reflect.get(setting, 'patternErrorMessage'),
+      message.input.icon.problem
+    )
+  })
+})
+
+suite('Manifest: the pattern of the symbol setting', () => {
+  const { contributes } = readManifest()
+
+  test('The setting accepts and refuses the symbols the command does', () => {
+    const setting: unknown = Reflect.get(
+      contributes.configuration.properties,
+      `${configSection}.${markedFileIconSettingName}`
+    )
+    ok(isObject(setting))
+    const patternText = String(Reflect.get(setting, 'pattern'))
+
+    /* eslint-disable-next-line security/detect-non-literal-regexp --
+       the pattern comes from our own package.json, no outside input
+       (user, 2026-12-25) */
+    const pattern = new RegExp(patternText, 'v')
+    const acceptedList = iconSampleList.filter((icon) => pattern.test(icon))
+    deepStrictEqual(
+      acceptedList,
+      iconSampleList.filter((icon) => describeIconProblem(icon) === undefined)
+    )
+    ok(acceptedList.length > 0 && acceptedList.length < iconSampleList.length)
   })
 })
 

@@ -10,9 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The Marked Files view, in the explorer's side bar, lists the marked files as a folder tree, to open or unmark them from there. It starts collapsed. `Hide the Marked Files view` and `Show the Marked Files view`, in the command palette, switch the new setting `markFilesPlus.showMarkedFileView`, on by default.
+- `Choose the symbol for marked files`, in the command palette, sets the symbol from a short list, or any other you enter.
 
 ### Fixed
 
+- The setting `markFilesPlus.markedFileIcon` accepts every single emoji, such as 👨‍💻 and 👍🏽, and letters. With a value VS Code would refuse, files are marked with the default 📌.
 - `Unmark file` unmarks a file deleted since, in place of failing.
 
 ## [2.4.0] - 2026-12-25

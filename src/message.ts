@@ -26,10 +26,25 @@ const message = {
       `Marked now: ${describeFileCount(count)}, ` +
       `${String(partCount)} of them in subfolders.`,
   },
+  iconPick: {
+    current: (icon: string): string => `Marked files show ${icon} now`,
+    name: {
+      checkMark: 'Check mark',
+      dot: 'Dot',
+      eye: 'Eyes',
+      pushPin: 'Push pin (default)',
+      star: 'Star',
+    },
+    other: 'Other…',
+  },
   input: {
     exportName: {
       placeHolder: 'File name',
       prompt: 'Please enter a name for the exported file',
+    },
+    icon: {
+      problem: 'Enter one or two characters; an emoji counts as one',
+      prompt: 'Type or paste the symbol for marked files',
     },
   },
   notice: {
@@ -40,6 +55,9 @@ const message = {
     hiddenMarkedFileView:
       'To bring the view back, run Show the Marked Files view ' +
       'from the command palette',
+    iconNotShown:
+      'Files are marked by color only now. To see the symbol, ' +
+      'set markFilesPlus.colorMarkedFile to icon or both',
     loadedFromScopeFile: 'Loaded marked files from scope file(s)',
     noFile: (place: string): string => `No files ${place}`,
     noFileOnlyInSubfolder: (place: string): string =>

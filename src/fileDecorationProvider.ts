@@ -10,6 +10,7 @@ import {
 
 import { configSection, markedFileColorId } from './manifest.ts'
 import type { MarkStore, MarkStoreChangeEvent } from './markStore.ts'
+import { readMarkedFileIcon } from './markedFileIcon.ts'
 import { message } from './message.ts'
 
 function hasStyle(style: unknown, part: 'color' | 'icon'): boolean {
@@ -22,7 +23,7 @@ function readMarkBadge(
   if (!hasStyle(config.get('colorMarkedFile'), 'icon')) {
     return undefined
   }
-  return config.get<string>('markedFileIcon')
+  return readMarkedFileIcon()
 }
 
 function readMarkColor(

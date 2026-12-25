@@ -5,20 +5,20 @@ import { configSection } from './manifest.ts'
 function readConfigTarget(settingName: string): ConfigurationTarget {
   const inspected = workspace
     .getConfiguration(configSection)
-    .inspect<boolean>(settingName)
+    .inspect(settingName)
   if (inspected?.workspaceValue === undefined) {
     return ConfigurationTarget.Global
   }
   return ConfigurationTarget.Workspace
 }
 
-async function switchSetting(
+async function writeSetting(
   settingName: string,
-  isOn: boolean
+  value: boolean | string
 ): Promise<undefined> {
   await workspace
     .getConfiguration(configSection)
-    .update(settingName, isOn, readConfigTarget(settingName))
+    .update(settingName, value, readConfigTarget(settingName))
 }
 
-export { switchSetting }
+export { writeSetting }

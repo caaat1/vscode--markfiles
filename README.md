@@ -40,7 +40,7 @@ Note that the marked files are stored in the workspace local storage. In case of
 This extension contributes the following settings:
 
 - `markFilesPlus.colorMarkedFile`: Choose whether to mark files by adding an icon, changing the color of the file name or both.
-- `markFilesPlus.markedFileIcon`: Choose the symbol to use for marked files. Note that the symbol must be a single unicode character.
+- `markFilesPlus.markedFileIcon`: Choose the symbol to use for marked files: one or two characters, an emoji counting as one. `Choose the symbol for marked files`, in the command palette, offers a few, and takes any other.
 - `markFilesPlus.autoloadFromScope`: Choose whether to load marks from `scope.txt` at startup when no file in the workspace is marked. Off by default.
 - `markFilesPlus.showInExplorerMenu`: Choose whether the explorer's context menu shows the commands. On by default. The command palette offers them either way, and switches this setting with `Hide the commands from the explorer's context menu` and `Show the commands in the explorer's context menu`.
 - `markFilesPlus.showMarkedFileView`: Choose whether the explorer's side bar has the Marked Files view. On by default.
