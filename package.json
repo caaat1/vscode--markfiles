@@ -1,8 +1,8 @@
 {
   "name": "mark-files-plus",
-  "displayName": "Mark Files Plus",
-  "description": "Mark files in the explorer with a push pin, one by one, by folder, or by any mix of selected files and folders. A fork of Mark Files.",
-  "version": "2.5.0",
+  "displayName": "Mark & Pin Files",
+  "description": "Mark files in the explorer with a push pin, one by one, by folder, or by any mix of selected files and folders. Formerly Mark Files Plus, a fork of Mark Files.",
+  "version": "2.5.1",
   "publisher": "fibber",
   "engines": {
     "node": ">=22.15.1",
@@ -25,6 +25,7 @@
     "highlight",
     "mark",
     "mark files",
+    "marked files",
     "pin",
     "pin files",
     "pinned files",
@@ -49,101 +50,101 @@
   "contributes": {
     "commands": [
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.markUnmarkActiveFile",
         "title": "Mark/Unmark current file"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.reloadFromScopeFile",
         "title": "Reload marked files from scope file"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.exportToScopeFile",
         "icon": "$(export)",
         "title": "Export marked files to a file"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.markFile",
         "title": "Mark file"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.unmarkFile",
         "icon": "$(close)",
         "title": "Unmark file"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.markEveryFileInFolder",
         "title": "Mark all files in the folder"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.markEveryFileInFolderRecursively",
         "title": "Mark all files in the folder recursively"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.unmarkEveryFileInFolder",
         "title": "Unmark all files in the folder"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.unmarkEveryFileInFolderRecursively",
         "icon": "$(close)",
         "title": "Unmark all files in the folder recursively"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.markSelection",
         "title": "Mark selected items"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.markSelectionRecursively",
         "title": "Mark selected items recursively"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.unmarkSelection",
         "title": "Unmark selected items"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.unmarkSelectionRecursively",
         "title": "Unmark selected items recursively"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.unmarkEveryFileInWorkspace",
         "icon": "$(clear-all)",
         "title": "Unmark all files in the workspace"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.showInExplorerMenu",
         "title": "Show the commands in the explorer's context menu"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.hideFromExplorerMenu",
         "title": "Hide the commands from the explorer's context menu"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.showMarkedFileView",
         "title": "Show the Marked Files view"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.hideMarkedFileView",
         "title": "Hide the Marked Files view"
       },
       {
-        "category": "Mark Files Plus",
+        "category": "Mark & Pin Files",
         "command": "markFilesPlus.chooseMarkedFileIcon",
         "title": "Choose the symbol for marked files"
       }
@@ -276,7 +277,7 @@
       }
     ],
     "configuration": {
-      "title": "Mark Files Plus",
+      "title": "Mark & Pin Files",
       "properties": {
         "markFilesPlus.colorMarkedFile": {
           "type": "string",
