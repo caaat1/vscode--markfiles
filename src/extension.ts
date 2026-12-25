@@ -14,16 +14,12 @@ import {
   runExplorerCommand,
 } from './explorerCommand.ts'
 import { MarkDecorationProvider } from './fileDecorationProvider.ts'
-import { hideFromExplorerMenu, showInExplorerMenu } from './explorerMenu.ts'
 import { configSection } from './manifest.ts'
 import { MarkStore } from './markStore.ts'
-import {
-  createMarkedFileView,
-  hideMarkedFileView,
-  showMarkedFileView,
-} from './markedFileView.ts'
+import { createMarkedFileView } from './markedFileView.ts'
 import { message } from './message.ts'
 import { ScopeFile } from './scopeFile.ts'
+import { settingCommandById } from './settingCommand.ts'
 
 type ExtensionCommandHandler = (
   ...parameterList: readonly unknown[]
@@ -78,13 +74,10 @@ function buildCommandHandlerMap({
     await bulk.unmarkEveryFileInWorkspace()
   }
   const handlerMap = new Map<string, ExtensionCommandHandler>([
+    ...Object.entries(settingCommandById),
     ['markFilesPlus.exportToScopeFile', exportToScopeFile],
-    ['markFilesPlus.hideFromExplorerMenu', hideFromExplorerMenu],
-    ['markFilesPlus.hideMarkedFileView', hideMarkedFileView],
     ['markFilesPlus.markUnmarkActiveFile', toggleActiveFile],
     ['markFilesPlus.reloadFromScopeFile', reloadFromScopeFile],
-    ['markFilesPlus.showInExplorerMenu', showInExplorerMenu],
-    ['markFilesPlus.showMarkedFileView', showMarkedFileView],
     ['markFilesPlus.unmarkEveryFileInWorkspace', unmarkEveryFileInWorkspace],
   ])
   for (const [command, explorerCommand] of Object.entries(

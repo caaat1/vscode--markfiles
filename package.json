@@ -141,6 +141,11 @@
         "category": "Mark Files Plus",
         "command": "markFilesPlus.hideMarkedFileView",
         "title": "Hide the Marked Files view"
+      },
+      {
+        "category": "Mark Files Plus",
+        "command": "markFilesPlus.chooseMarkedFileIcon",
+        "title": "Choose the symbol for marked files"
       }
     ],
     "menus": {
@@ -290,11 +295,10 @@
         },
         "markFilesPlus.markedFileIcon": {
           "type": "string",
-          "description": "Choose the symbol to use for marked files (only unicode character)",
+          "description": "Choose the symbol to use for marked files: one or two characters, an emoji counting as one",
           "default": "📌",
-          "maxLength": 2,
-          "minLength": 1,
-          "pattern": "[^\\x00-\\x7F]+"
+          "pattern": "^(?:\\p{RI}{2}|[^\\p{M}\\p{C}\\p{EMod}\\p{RI}\\s][\\p{M}\\p{EMod}\\u{E0020}-\\u{E007F}]*(?:\\u200D[^\\p{M}\\p{C}\\p{EMod}\\p{RI}\\s][\\p{M}\\p{EMod}\\u{E0020}-\\u{E007F}]*)*){1,2}$",
+          "patternErrorMessage": "Enter one or two characters; an emoji counts as one"
         },
         "markFilesPlus.autoloadFromScope": {
           "type": "boolean",

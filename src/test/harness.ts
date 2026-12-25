@@ -23,9 +23,19 @@ type TestHarnessExecuteCommand = typeof commands.executeCommand
 type TestHarnessWindow = Readonly<
   Pick<
     typeof window,
-    'showInformationMessage' | 'showInputBox' | 'showWarningMessage'
+    | 'showInformationMessage'
+    | 'showInputBox'
+    | 'showQuickPick'
+    | 'showWarningMessage'
   >
 >
+
+type TestHarnessPickFake = Readonly<{
+  showQuickPick: (itemList: unknown) => Thenable<unknown>
+}>
+
+type TestHarnessWindowFake = Omit<TestHarnessWindow, 'showQuickPick'> &
+  TestHarnessPickFake
 
 function isHolding(value: unknown, markedPath: string): boolean {
   return isObject(value) && Object.hasOwn(value, markedPath)
@@ -47,6 +57,8 @@ class TestHarness {
   #input: string | undefined
 
   #nextPublished: PromiseWithResolvers<unknown> = Promise.withResolvers()
+
+  #pick: string | undefined
 
   #root: Uri | undefined
 
@@ -74,6 +86,10 @@ class TestHarness {
     this.#input = value
   }
 
+  public pick(label: string): void {
+    this.#pick = label
+  }
+
   public readMarkList(): readonly string[] {
     return this.storage
       .keys()
@@ -88,6 +104,7 @@ class TestHarness {
     await commands.executeCommand('markFilesPlus.unmarkEveryFileInWorkspace')
     this.#answer = undefined
     this.#input = undefined
+    this.#pick = undefined
     this.#selection = undefined
     this.detailList.length = 0
     this.informationList.length = 0
@@ -140,7 +157,7 @@ class TestHarness {
     }
   }
 
-  #buildWindowFake(): TestHarnessWindow {
+  #buildWindowFake(): TestHarnessWindowFake {
     return {
       showInformationMessage: (text: string): Thenable<string | undefined> => {
         this.informationList.push(text)
@@ -148,6 +165,8 @@ class TestHarness {
       },
       showInputBox: (): Thenable<string | undefined> =>
         Promise.resolve(this.#input),
+      showQuickPick: (itemList: unknown): Thenable<unknown> =>
+        this.#pickItem(itemList),
       showWarningMessage: (
         text: string,
         options?: Readonly<MessageOptions>
@@ -182,9 +201,20 @@ class TestHarness {
     this.#window = {
       showInformationMessage: window.showInformationMessage,
       showInputBox: window.showInputBox,
+      showQuickPick: window.showQuickPick,
       showWarningMessage: window.showWarningMessage,
     }
     Object.assign(window, this.#buildWindowFake())
+  }
+
+  #pickItem(itemList: unknown): Thenable<unknown> {
+    ok(Array.isArray(itemList))
+    const choiceList: readonly unknown[] = itemList
+    return Promise.resolve(
+      choiceList.find(
+        (item) => isObject(item) && Reflect.get(item, 'label') === this.#pick
+      )
+    )
   }
 
   #record(command: string, rest: readonly unknown[]): void {

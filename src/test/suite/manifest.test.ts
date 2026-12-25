@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok } from 'node:assert/strict'
+import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { type Extension, commands, extensions } from 'vscode'
@@ -8,10 +8,12 @@ import {
   explorerMenuContextKey,
   extensionId,
   markedFileColorId,
+  markedFileIconSettingName,
   markedFileViewContextKey,
   markedFileViewId,
   markedPathMapContextKey,
 } from '../../manifest.ts'
+import { message } from '../../message.ts'
 import { isObject } from '../object.ts'
 
 type ManifestMenuItem = Readonly<{ command: string; when?: string }>
@@ -255,6 +257,22 @@ suite('Manifest', () => {
       (dependency) => !files.includes(`node_modules/${dependency}/`)
     )
     deepStrictEqual(unshipped, [])
+  })
+})
+
+suite('Manifest: the symbol for marked files', () => {
+  const { contributes } = readManifest()
+
+  test('The setting explains a refused symbol as the command does', () => {
+    const setting: unknown = Reflect.get(
+      contributes.configuration.properties,
+      `${configSection}.${markedFileIconSettingName}`
+    )
+    ok(isObject(setting))
+    strictEqual(
+      Reflect.get(setting, 'patternErrorMessage'),
+      message.input.icon.problem
+    )
   })
 })
 

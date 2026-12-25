@@ -4,7 +4,7 @@ import { markedFileViewId, markedFileViewSettingName } from './manifest.ts'
 import type { MarkStore } from './markStore.ts'
 import { MarkedFileTree } from './markedFileTree.ts'
 import { message } from './message.ts'
-import { switchSetting } from './settingSwitch.ts'
+import { writeSetting } from './setting.ts'
 
 function createMarkedFileView(
   store: Readonly<MarkStore>
@@ -22,12 +22,12 @@ function createMarkedFileView(
 }
 
 async function hideMarkedFileView(): Promise<undefined> {
-  await switchSetting(markedFileViewSettingName, false)
+  await writeSetting(markedFileViewSettingName, false)
   await window.showInformationMessage(message.notice.hiddenMarkedFileView)
 }
 
 async function showMarkedFileView(): Promise<undefined> {
-  await switchSetting(markedFileViewSettingName, true)
+  await writeSetting(markedFileViewSettingName, true)
 }
 
 export { createMarkedFileView, hideMarkedFileView, showMarkedFileView }
