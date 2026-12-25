@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-25
+
 ### Added
 
 - Every command is in the command palette, under `Mark Files Plus`. The commands of the explorer's context menu take what is selected in the explorer when it has the focus, or else the active editor's file.
@@ -140,7 +142,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.0] - 2023-03-12
 
-[Unreleased]: https://github.com/caaat1/vscode--markfiles/compare/v2.3.1...HEAD
+[Unreleased]: https://github.com/caaat1/vscode--markfiles/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/caaat1/vscode--markfiles/compare/v2.3.1...v2.4.0
 [2.3.1]: https://github.com/caaat1/vscode--markfiles/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/caaat1/vscode--markfiles/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/caaat1/vscode--markfiles/compare/v2.1.0...v2.2.0
